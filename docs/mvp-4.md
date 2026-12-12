@@ -9,7 +9,8 @@ testable, both integrated in the Shell and standalone on the Shell stub, in any 
   `arun` brand, and MVP-1's criteria 1–14, MVP-2's criteria 1–17 and MVP-3's criteria 1–10 still pass.
 - **One build for every tenant** (MVP-3): a brand is a setting, never a build.
 - **Docker Desktop only.** Staging and production come later.
-- **Status:** [phase 1](#phase-1-result) done on 2026-12-12; phase 2 planned.
+- **Done** on 2026-12-12: [phase 1](#phase-1-result), [phase 2](#phase-2-result). Every criterion below is
+  met.
 
 ## Goals
 
@@ -198,6 +199,7 @@ The vision change is made with this plan.
    tests for a non-default brand in both modes. Criteria 1–5 and 8. Done: [phase 1 result](#phase-1-result).
 2. **A brand per tenant.** Brand settings for `orga` and `orgb`, `compose.tenant.yaml`, the tenant e2e tests;
    checks on both tenants side by side. Criteria 6 and 7. Then the `mvp-4` tag on every repository.
+   Done: [phase 2 result](#phase-2-result).
 
 Each phase is planned again before it starts, and the next starts only when asked.
 
@@ -238,6 +240,45 @@ Done on 2026-12-12. The Shell FES and the Shell stub serve the brand; no client 
 **Found:** the client bundles declare no brand or semantic tokens, so the order of the brand stylesheet and
 the bundled ones does not matter. In the stub the brand link comes before the bundled stylesheet, in the
 Shell after it; both are in the `<head>`.
+
+## Phase 2 result
+
+Done on 2026-12-12. `orga` and `orgb` each run in their own brand, side by side, from the same images
+(criteria 1, 3, 6 and 7).
+
+| Repository | Pull request |
+|---|---|
+| shop-mfe-platform | #16 |
+| shop-shell | #29 |
+
+- `compose.yaml` passes `BRAND_NAME` and `BRAND_SEED` to the Shell FES, empty by default (the `arun` brand).
+  `tenants/orga.env.example` sets `orga` and `'#0284c7'` (sky), `tenants/orgb.env.example` `orgb` and
+  `'#15803d'` (green). The seed is quoted, so Compose and `tenant.sh` read it alike.
+- `tenants.spec.ts` takes each tenant's brand (`E2E_TENANT_A_BRAND`, `E2E_TENANT_B_BRAND`, as `name:#rrggbb`)
+  and checks, for each tenant: the first HTML links one brand stylesheet in its `<head>`, `createBrand()` of
+  its own settings, not the other's or `arun`'s; the Shell, Catalog and Cart show it on `:root`; no other
+  brand stylesheet is ever requested.
+
+**Checked** on Docker Desktop, every image rebuilt from `main`, both tenants behind the front door:
+- `tenants.spec.ts`: 3 passed (MVP-3's login isolation and the new brand check for each tenant).
+- On each tenant: MVP-2's `sso.spec.ts` 28 passed (with the tenant's `OIDC_REALM`), and the full
+  `sso-check.sh`, all 20 checks.
+- Criterion 3: orgb's seed changed in its settings file and `tenant.sh up orgb` run again: the same image,
+  a new `/brand/<hash>.css` served through the front door with `createBrand()`'s colours; then restored.
+- MVP-3 criterion 6: with orga's IdP stopped, orgb's `sso.spec.ts` 28 passed, and orga's 28 passed once it
+  was back.
+- `check-tenant-values.sh` passes (MVP-3 criterion 7). On the default stack, the IdP-down test passes.
+- Not re-checked: MVP-3 criterion 9 (client errors resolve in each tenant's New Relic app, by hand); MVP-4
+  changes neither source maps nor monitoring.
+
+**Changed from the plan**
+- The brand settings are in `compose.yaml`, not `compose.tenant.yaml`: a tenant's settings file already
+  fills `compose.yaml`'s variables, and the default stack can then set a brand in `docker/.env` too.
+
+**Found:** the local front door resolves `host.docker.internal` to an IPv4 and an IPv6 address, and the IPv6
+one is unreachable on Docker Desktop. One failed attempt marks the tenant down for 10 s ("no live
+upstreams"), so a burst of requests in that window fails: one of three orgb runs did. It dates from MVP-3 and
+is not changed in MVP-4; `max_fails=0` on each tenant's upstream would fix it.
 
 ## Tests
 
