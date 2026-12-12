@@ -15,7 +15,7 @@ A **unit** is the Shell or one MFE: a client plus its own **Front End Server (FE
 ### Units
 - The FES serves its client's static files and proxies its API calls; the browser never calls backends directly. Cross-domain data is combined on the backend.
 - An FES may use any server technology.
-- All clients use one common brand from the design system.
+- All clients on a page use one brand from the design system: the tenant's. A tenant's brand is a setting, not a build.
 - All units are served from **one public origin**; the identity provider's login pages are the only other origin the browser visits. Only public configuration reaches the browser.
 
 ### Shell App
@@ -24,7 +24,7 @@ A **unit** is the Shell or one MFE: a client plus its own **Front End Server (FE
 - A failing MFE is isolated behind a fallback.
 
 ### Micro frontends
-- Each MFE can run **standalone** against a Shell stub, with theme switching.
+- Each MFE can run **standalone** against a Shell stub, with theme switching, in any tenant's brand.
 - MFEs do not import each other or leak styles.
 
 ### Communication
