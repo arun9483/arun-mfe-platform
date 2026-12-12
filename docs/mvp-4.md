@@ -9,7 +9,7 @@ testable, both integrated in the Shell and standalone on the Shell stub, in any 
   `arun` brand, and MVP-1's criteria 1–14, MVP-2's criteria 1–17 and MVP-3's criteria 1–10 still pass.
 - **One build for every tenant** (MVP-3): a brand is a setting, never a build.
 - **Docker Desktop only.** Staging and production come later.
-- **Status:** plan, not started.
+- **Status:** [phase 1](#phase-1-result) done on 2026-12-12; phase 2 planned.
 
 ## Goals
 
@@ -195,11 +195,49 @@ The vision change is made with this plan.
 1. **The Shell and the stub serve the brand.** The Shell FES and the stub check the settings and serve
    `/brand/<hash>.css`; the Shell's and the stub's clients drop the bundled brand; stub 0.4.0; Catalog and
    Cart bump the stub. With default settings, MVP-1's, MVP-2's and MVP-3's suites pass unchanged, plus the new
-   tests for a non-default brand in both modes. Criteria 1–5 and 8.
+   tests for a non-default brand in both modes. Criteria 1–5 and 8. Done: [phase 1 result](#phase-1-result).
 2. **A brand per tenant.** Brand settings for `orga` and `orgb`, `compose.tenant.yaml`, the tenant e2e tests;
    checks on both tenants side by side. Criteria 6 and 7. Then the `mvp-4` tag on every repository.
 
 Each phase is planned again before it starts, and the next starts only when asked.
+
+## Phase 1 result
+
+Done on 2026-12-12. The Shell FES and the Shell stub serve the brand; no client bundle contains one
+(criteria 2–5 and 8).
+
+| Repository | Pull request |
+|---|---|
+| shop-shell | #27; #28 releases `@arun-shop/shell-stub` 0.4.0 |
+| shop-catalog | #21 |
+| shop-cart | #21 |
+
+- **Shell FES** (`fes/src/brand.ts`): `BRAND_NAME` and `BRAND_SEED` unset give the published `arun` file;
+  both set give `createBrand({ name, seed })`, made once at start. It serves `/brand/<hash>.css` as
+  `immutable` (other `/brand/*` paths are 404s) and links it from every page's `<head>`, before the app
+  config.
+- **Shell stub** 0.4.0: the same, from `--brand-name` and `--brand-seed` or `SHELL_STUB_BRAND_NAME` and
+  `SHELL_STUB_BRAND_SEED`, in `standalone` and `standalone:dev`. Catalog and Cart only bump the stub and
+  document the flags.
+- **Validation** as planned: both or neither, name `[a-z][a-z0-9-]*` of at most 32 characters, seed
+  `#rrggbb`; the FES and the stub stop at start with the setting named.
+- `@arun-dev/tokens` 1.0.0 is a runtime dependency of the Shell FES and the stub. No design-system change.
+
+**Checked**
+- Unit tests: the FES's and the stub's brand modules and pages (FES 39, stub 37 tests).
+- Local e2e: 106 passed, with a new `brand.spec.ts` (14 tests): a Shell FES and router of its own in a
+  non-default brand; the Shell, Catalog and Cart integrated and standalone (built and development mode) in
+  that brand, in light and dark with axe; the standalone MFE looks as it does in the Shell; the first HTML
+  links one brand stylesheet in its `<head>`; bad settings stop the FES and the stub.
+- Docker default stack with the new Shell image: MVP-1's suite 66 passed, 5 skipped (MVP-3's 65 and the new
+  default-brand check: one stylesheet, the published `arun` file); MVP-2's `sso.spec.ts` 28 passed;
+  `sso-check.sh --quick` 16 passed.
+- The published stub 0.4.0, from Catalog and Cart: serves the given brand, and a bad flag stops it.
+- Not yet run: the IdP-down test and MVP-3's tenant checks; both run in phase 2 with the tenants' brands.
+
+**Found:** the client bundles declare no brand or semantic tokens, so the order of the brand stylesheet and
+the bundled ones does not matter. In the stub the brand link comes before the bundled stylesheet, in the
+Shell after it; both are in the `<head>`.
 
 ## Tests
 
