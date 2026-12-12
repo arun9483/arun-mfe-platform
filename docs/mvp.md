@@ -12,33 +12,33 @@ built on top of it incrementally. The MVP focuses on two things:
 
 ## Stack
 
-| Area | Choice |
-|---|---|
-| Language | TypeScript everywhere |
-| Runtime | Node 24.22.1 or newer; older Node 24 releases abort when the New Relic agent is on |
-| Client | React, built with Vite |
-| Composition | single-spa + `single-spa-react` (its `errorBoundary` is the failing-MFE fallback; the Shell wraps its own features in a React error boundary) |
-| FES | Express |
-| Router | `shop-router`, a reverse proxy (Express + `http-proxy-middleware`) that routes by path behind nginx or any CDN. A component in its own repository, not part of any unit, so a Shell deploy never touches routing |
-| Edge | nginx locally on Docker, for HTTPS, compression and caching by each FES's `Cache-Control`; any CDN can replace it |
-| Design system | Arun design system, `arun` brand. The Shell loads the brand's global CSS and the component CSS once; MFEs load no design-system CSS, so every unit uses the same `@arun-dev/ui` version |
-| Unit styles | CSS Modules |
-| Backend | Mocked with Express, one per unit: a stand-in for the separate backend service each environment has in production, not part of the unit. A `mock-backend/` in its unit's repository |
-| Monitoring | New Relic: Node agent in the router, every FES and every mock backend, browser agent (Pro+SPA, which records browser traces and single-spa route changes) in the Shell, distributed tracing on. Servers leave health, version and static file requests out of transactions (the router traces only `/api/*`) and keep a whole trace when the caller kept it (`remote_parent_sampled: always_on`) |
-| Client source maps | Every client builds hidden source maps (`build.sourcemap: 'hidden'`), uploads them to New Relic against each file's public URL on `PUBLIC_ORIGIN`, then deletes them from the build output |
-| Server source maps | The router, every FES and every mock backend run its compiled output with `node --enable-source-maps`, so stacks sent to New Relic point at the TypeScript source |
-| Unit tests | Vitest in every codebase, with React Testing Library for clients |
-| End-to-end tests | Playwright, with axe for WCAG 2.2 AA, in `shop-shell/tests/e2e/` |
+| Area               | Choice                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Language           | TypeScript everywhere                                                                                                                                                                                                                                                                                                                                                                            |
+| Runtime            | Node 24.22.1 or newer; older Node 24 releases abort when the New Relic agent is on                                                                                                                                                                                                                                                                                                               |
+| Client             | React, built with Vite                                                                                                                                                                                                                                                                                                                                                                           |
+| Composition        | single-spa + `single-spa-react` (its `errorBoundary` is the failing-MFE fallback; the Shell wraps its own features in a React error boundary)                                                                                                                                                                                                                                                    |
+| FES                | Express                                                                                                                                                                                                                                                                                                                                                                                          |
+| Router             | `shop-router`, a reverse proxy (Express + `http-proxy-middleware`) that routes by path behind nginx or any CDN. A component in its own repository, not part of any unit, so a Shell deploy never touches routing                                                                                                                                                                                 |
+| Edge               | nginx locally on Docker, for HTTPS, compression and caching by each FES's `Cache-Control`; any CDN can replace it                                                                                                                                                                                                                                                                                |
+| Design system      | Arun design system, `arun` brand. The Shell loads the brand's global CSS and the component CSS once; MFEs load no design-system CSS, so every unit uses the same `@arun-dev/ui` version                                                                                                                                                                                                          |
+| Unit styles        | CSS Modules                                                                                                                                                                                                                                                                                                                                                                                      |
+| Backend            | Mocked with Express, one per unit: a stand-in for the separate backend service each environment has in production, not part of the unit. A `mock-backend/` in its unit's repository                                                                                                                                                                                                              |
+| Monitoring         | New Relic: Node agent in the router, every FES and every mock backend, browser agent (Pro+SPA, which records browser traces and single-spa route changes) in the Shell, distributed tracing on. Servers leave health, version and static file requests out of transactions (the router traces only `/api/*`) and keep a whole trace when the caller kept it (`remote_parent_sampled: always_on`) |
+| Client source maps | Every client builds hidden source maps (`build.sourcemap: 'hidden'`), uploads them to New Relic against each file's public URL on `PUBLIC_ORIGIN`, then deletes them from the build output                                                                                                                                                                                                       |
+| Server source maps | The router, every FES and every mock backend run its compiled output with `node --enable-source-maps`, so stacks sent to New Relic point at the TypeScript source                                                                                                                                                                                                                                |
+| Unit tests         | Vitest in every codebase, with React Testing Library for clients                                                                                                                                                                                                                                                                                                                                 |
+| End-to-end tests   | Playwright, with axe for WCAG 2.2 AA, in `shop-shell/tests/e2e/`                                                                                                                                                                                                                                                                                                                                 |
 
 ## Repositories
 
-| Repository | Contents |
-|---|---|
-| [`shop-router`](https://github.com/arun9483/shop-router) | The router, with its health and version endpoints |
+| Repository                                                           | Contents                                                                                                  |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`shop-router`](https://github.com/arun9483/shop-router)             | The router, with its health and version endpoints                                                         |
 | [`shop-mfe-platform`](https://github.com/arun9483/shop-mfe-platform) | `docker/`: the Compose stack and nginx config that run the whole shop on one machine. No application code |
-| [`shop-shell`](https://github.com/arun9483/shop-shell) | `client/`, `fes/`, `mock-backend/`, `server-common/`, `edge/`, `packages/shell-stub/`, `tests/e2e/` |
-| [`shop-catalog`](https://github.com/arun9483/shop-catalog) | `client/`, `fes/`, `mock-backend/`, `server-common/` |
-| [`shop-cart`](https://github.com/arun9483/shop-cart) | `client/`, `fes/`, `mock-backend/`, `server-common/` |
+| [`shop-shell`](https://github.com/arun9483/shop-shell)               | `client/`, `fes/`, `mock-backend/`, `server-common/`, `edge/`, `packages/shell-stub/`, `tests/e2e/`       |
+| [`shop-catalog`](https://github.com/arun9483/shop-catalog)           | `client/`, `fes/`, `mock-backend/`, `server-common/`                                                      |
+| [`shop-cart`](https://github.com/arun9483/shop-cart)                 | `client/`, `fes/`, `mock-backend/`, `server-common/`                                                      |
 
 `tests/e2e/` is never deployed. `edge/` is the Cloudflare Worker in front of `shop-router` on staging (see Deployment). `server-common/` holds the
 servers' trace context, problem+json, health and version code; each repository keeps its own copy.
@@ -99,10 +99,10 @@ Shell is unchanged.
   is kept for packages shared by every MFE platform.
 - Each MFE repository adds it as a dev dependency with two scripts. Nothing of it is deployed.
 
-| Script | Command (Catalog) | Serves the MFE from |
-|---|---|---|
-| `standalone` | `shell-stub --name catalog --mfe-url http://localhost:3002 --port 3102` | its FES: the built files, as in the Shell |
-| `standalone:dev` | the same with `--dev` | its own Vite, run inside the stub: its source, with HMR and React Fast Refresh |
+| Script           | Command (Catalog)                                                       | Serves the MFE from                                                            |
+| ---------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `standalone`     | `shell-stub --name catalog --mfe-url http://localhost:3002 --port 3102` | its FES: the built files, as in the Shell                                      |
+| `standalone:dev` | the same with `--dev`                                                   | its own Vite, run inside the stub: its source, with HMR and React Fast Refresh |
 
 **Development mode.** With `--dev`, the stub loads the MFE's own Vite (from its `node_modules`, with its
 `vite.config.ts`) and runs it in the stub's process: one process, one port, HMR on the stub's origin. The
@@ -141,13 +141,13 @@ Giving MFEs the active theme as a read-only value (see the vision) is not part o
 Every slow part fails visibly instead of waiting forever. Each unit sets its own values in its `.env`;
 client values are read at build time.
 
-| Part | Default | Variable | When it is slower |
-|---|---|---|---|
-| Shell loading an MFE entry | 5 s | `VITE_MFE_LOAD_TIMEOUT_MS` (Shell) | The Shell's fallback for that MFE |
-| An MFE's bootstrap or mount | 3 s | `VITE_MFE_MOUNT_TIMEOUT_MS` (Shell) | The Shell's fallback for that MFE |
-| A lazy feature chunk | 5 s | `VITE_LAZY_CHUNK_TIMEOUT_MS` (every client) | That unit's fallback |
-| A client API call | 4 s | `VITE_API_TIMEOUT_MS` (every client) | The page says it could not load its data |
-| An FES calling its backend | 3 s | `BACKEND_TIMEOUT_MS` (every FES) | `504` problem+json with the trace ID; readiness fails |
+| Part                        | Default | Variable                                    | When it is slower                                     |
+| --------------------------- | ------- | ------------------------------------------- | ----------------------------------------------------- |
+| Shell loading an MFE entry  | 5 s     | `VITE_MFE_LOAD_TIMEOUT_MS` (Shell)          | The Shell's fallback for that MFE                     |
+| An MFE's bootstrap or mount | 3 s     | `VITE_MFE_MOUNT_TIMEOUT_MS` (Shell)         | The Shell's fallback for that MFE                     |
+| A lazy feature chunk        | 5 s     | `VITE_LAZY_CHUNK_TIMEOUT_MS` (every client) | That unit's fallback                                  |
+| A client API call           | 4 s     | `VITE_API_TIMEOUT_MS` (every client)        | The page says it could not load its data              |
+| An FES calling its backend  | 3 s     | `BACKEND_TIMEOUT_MS` (every FES)            | `504` problem+json with the trace ID; readiness fails |
 
 A mock backend calls nothing, so it has no timeout of its own: it is the slow party an FES waits on.
 
@@ -186,18 +186,18 @@ Staging uses the same chain, with a Cloudflare Worker in nginx's place:
 Browser → Cloudflare Worker → shop-router → FES → mock backend
 ```
 
-| Piece | Where |
-|---|---|
-| The router, each FES and each mock backend | Google Cloud Run, one service per unit and environment, from a container image built per commit |
-| The one public origin | A Cloudflare Worker on a `workers.dev` subdomain, forwarding everything to `shop-router`. It does no routing, and `workers.dev` has no edge cache |
-| Images | Google Artifact Registry, keeping only the latest few per service |
-| The New Relic license key | Google Secret Manager, read by each service at start |
+| Piece                                      | Where                                                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The router, each FES and each mock backend | Google Cloud Run, one service per unit and environment, from a container image built per commit                                                   |
+| The one public origin                      | A Cloudflare Worker on a `workers.dev` subdomain, forwarding everything to `shop-router`. It does no routing, and `workers.dev` has no edge cache |
+| Images                                     | Google Artifact Registry, keeping only the latest few per service                                                                                 |
+| The New Relic license key                  | Google Secret Manager, read by each service at start                                                                                              |
 
-| Environment | Deployed | From |
-|---|---|---|
-| Local (Docker) | By hand, with `docker/build.sh` and `docker compose up` | Each repository's checkout, built for `PUBLIC_ORIGIN` |
-| Staging (pre-prod) | On every push or merge to `main` after lint, typecheck and tests pass, or by hand from any branch | The chosen ref, built for staging |
-| Production (later) | Only by hand, from `main` or a release tag | The chosen ref, built for production; never promoted from staging |
+| Environment        | Deployed                                                                                          | From                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Local (Docker)     | By hand, with `docker/build.sh` and `docker compose up`                                           | Each repository's checkout, built for `PUBLIC_ORIGIN`             |
+| Staging (pre-prod) | On every push or merge to `main` after lint, typecheck and tests pass, or by hand from any branch | The chosen ref, built for staging                                 |
+| Production (later) | Only by hand, from `main` or a release tag                                                        | The chosen ref, built for production; never promoted from staging |
 
 - **Independent units.** Each repository deploys its own unit: its FES, its mock backend and its client.
   `shop-router` deploys the router, which reads each FES's URL from Cloud Run at deploy, so swapping an MFE
@@ -221,21 +221,21 @@ Browser → Cloudflare Worker → shop-router → FES → mock backend
 Every unit is wired only through environment variables, loaded from `.env` with `node --env-file`. Only
 `VITE_`-prefixed variables reach the browser.
 
-| Variable | Used by | Local value |
-|---|---|---|
-| `PORT` | router, every FES and mock backend | router `3000`; FES: Shell `3001`, Catalog `3002`, Cart `3003`; mock backends: Shell `4001`, Catalog `4002`, Cart `4003` |
-| `BACKEND_URL` | every FES | Shell `http://localhost:4001`, Catalog `http://localhost:4002`, Cart `http://localhost:4003` |
-| `SHELL_URL` | router | `http://localhost:3001` |
-| `MFE_CATALOG_URL`, `MFE_CART_URL` | router | `http://localhost:3002`, `http://localhost:3003` |
-| `HEALTH_ENDPOINTS_ENABLED` | router | on unless `false` |
-| `HEALTH_UNIT_TIMEOUT_MS` | router | `1000` |
-| `ROUTER_PODS`, `SHELL_PODS`, `CATALOG_PODS`, `CART_PODS` | `docker/.env`, for the Docker stack | `1` |
-| `PUBLIC_ORIGIN` | source map upload in every client's build; `docker/.env` for the Docker stack | `http://localhost:3000`; on Docker `https://shop.test` |
-| `NEW_RELIC_LICENSE_KEY` | router, every FES and mock backend | per developer |
-| `NEW_RELIC_APP_NAME` | router, every FES and mock backend | `shop-router`, `shell-fes`, `catalog-fes`, `cart-fes`, `shell-backend`, `catalog-backend`, `cart-backend` |
-| `NEW_RELIC_USER_API_KEY` | source map upload in every client's build | per developer |
-| `NEW_RELIC_BROWSER_APP_ID` | source map upload in every MFE client's build: the Shell's browser app, which reports MFE errors | per developer |
-| `VITE_NEW_RELIC_*` | Shell client | per developer (public keys only) |
+| Variable                                                 | Used by                                                                                          | Local value                                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                                   | router, every FES and mock backend                                                               | router `3000`; FES: Shell `3001`, Catalog `3002`, Cart `3003`; mock backends: Shell `4001`, Catalog `4002`, Cart `4003` |
+| `BACKEND_URL`                                            | every FES                                                                                        | Shell `http://localhost:4001`, Catalog `http://localhost:4002`, Cart `http://localhost:4003`                            |
+| `SHELL_URL`                                              | router                                                                                           | `http://localhost:3001`                                                                                                 |
+| `MFE_CATALOG_URL`, `MFE_CART_URL`                        | router                                                                                           | `http://localhost:3002`, `http://localhost:3003`                                                                        |
+| `HEALTH_ENDPOINTS_ENABLED`                               | router                                                                                           | on unless `false`                                                                                                       |
+| `HEALTH_UNIT_TIMEOUT_MS`                                 | router                                                                                           | `1000`                                                                                                                  |
+| `ROUTER_PODS`, `SHELL_PODS`, `CATALOG_PODS`, `CART_PODS` | `docker/.env`, for the Docker stack                                                              | `1`                                                                                                                     |
+| `PUBLIC_ORIGIN`                                          | source map upload in every client's build; `docker/.env` for the Docker stack                    | `http://localhost:3000`; on Docker `https://shop.test`                                                                  |
+| `NEW_RELIC_LICENSE_KEY`                                  | router, every FES and mock backend                                                               | per developer                                                                                                           |
+| `NEW_RELIC_APP_NAME`                                     | router, every FES and mock backend                                                               | `shop-router`, `shell-fes`, `catalog-fes`, `cart-fes`, `shell-backend`, `catalog-backend`, `cart-backend`               |
+| `NEW_RELIC_USER_API_KEY`                                 | source map upload in every client's build                                                        | per developer                                                                                                           |
+| `NEW_RELIC_BROWSER_APP_ID`                               | source map upload in every MFE client's build: the Shell's browser app, which reports MFE errors | per developer                                                                                                           |
+| `VITE_NEW_RELIC_*`                                       | Shell client                                                                                     | per developer (public keys only)                                                                                        |
 
 ## Ports
 
@@ -243,17 +243,17 @@ Local development only; on Docker only nginx is published, on `443`, and staging
 origin. The last digit names the unit:
 `1` Shell, `2` Catalog, `3` Cart.
 
-| Port | Server | Purpose |
-|---|---|---|
-| `3000` | Router | The one public origin: `/mfe/<name>` and `/api/<name>` to that MFE's FES, everything else to the Shell's FES |
-| `3001` | Shell FES | The Shell client (`index.html`, deep links, `version.json`) and `/api/shell/*` |
-| `3002` | Catalog FES | `/mfe/catalog/*` and `/api/catalog/*` |
-| `3003` | Cart FES | `/mfe/cart/*` and `/api/cart/*` |
-| `4001` | Shell mock backend | Called only by the Shell's FES |
-| `4002` | Catalog mock backend | Called only by Catalog's FES |
-| `4003` | Cart mock backend | Called only by Cart's FES |
-| `3102` | Catalog's Shell stub | Catalog standalone, proxying to `3002`, or its own Vite with `--dev` |
-| `3103` | Cart's Shell stub | Cart standalone, proxying to `3003`, or its own Vite with `--dev` |
+| Port   | Server               | Purpose                                                                                                      |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `3000` | Router               | The one public origin: `/mfe/<name>` and `/api/<name>` to that MFE's FES, everything else to the Shell's FES |
+| `3001` | Shell FES            | The Shell client (`index.html`, deep links, `version.json`) and `/api/shell/*`                               |
+| `3002` | Catalog FES          | `/mfe/catalog/*` and `/api/catalog/*`                                                                        |
+| `3003` | Cart FES             | `/mfe/cart/*` and `/api/cart/*`                                                                              |
+| `4001` | Shell mock backend   | Called only by the Shell's FES                                                                               |
+| `4002` | Catalog mock backend | Called only by Catalog's FES                                                                                 |
+| `4003` | Cart mock backend    | Called only by Cart's FES                                                                                    |
+| `3102` | Catalog's Shell stub | Catalog standalone, proxying to `3002`, or its own Vite with `--dev`                                         |
+| `3103` | Cart's Shell stub    | Cart standalone, proxying to `3003`, or its own Vite with `--dev`                                            |
 
 A request in the Shell goes browser → `3000` → `300x` → `400x`; standalone, browser → `310x` → `300x` →
 `400x`. A server's own health and version are reached on its port; `3000` answers for the router and, through
@@ -288,11 +288,11 @@ follow only the health and version rules below.
 **Health and version.** Every server, the router included, answers on its own port with one contract, and
 checks are left out of New Relic transactions (`rules.ignore`) so they do not drown real traffic.
 
-| Endpoint | Responds with |
-|---|---|
-| `GET /health/live` | `200` while the process runs |
+| Endpoint            | Responds with                                                                                      |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| `GET /health/live`  | `200` while the process runs                                                                       |
 | `GET /health/ready` | `200` when it can serve traffic: an FES checks its mock backend's `/health/ready`; `503` otherwise |
-| `GET /version` | name, version, commit and build time |
+| `GET /version`      | name, version, commit and build time                                                               |
 
 Health responses follow the IETF health check draft
 ([`draft-inadarei-api-health-check-06`](https://datatracker.ietf.org/doc/html/draft-inadarei-api-health-check-06)):
@@ -303,12 +303,12 @@ The router's `/health/live` and `/health/ready` never depend on a unit, so one f
 service. It also answers for every unit. These are public and on by default, so they carry only names, statuses and
 versions; `HEALTH_ENDPOINTS_ENABLED=false` makes them `404`. They reach staging through the Worker, with `HEALTH_UNIT_TIMEOUT_MS` raised because units sleep there.
 
-| Endpoint | Responds with |
-|---|---|
-| `GET /health/units` | `pass`, `warn` when an MFE is down, or `503` with `fail` when the Shell is down, and a `<name>:ready` entry in `checks` per unit |
-| `GET /health/units/<name>` | That FES's own `/health/ready` answer, or `503` with `fail` |
-| `GET /version/units` | The router's version and every FES's |
-| `GET /version/units/<name>` | That FES's `/version` answer, or `503` with `fail` |
+| Endpoint                    | Responds with                                                                                                                    |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health/units`         | `pass`, `warn` when an MFE is down, or `503` with `fail` when the Shell is down, and a `<name>:ready` entry in `checks` per unit |
+| `GET /health/units/<name>`  | That FES's own `/health/ready` answer, or `503` with `fail`                                                                      |
+| `GET /version/units`        | The router's version and every FES's                                                                                             |
+| `GET /version/units/<name>` | That FES's `/version` answer, or `503` with `fail`                                                                               |
 
 Each FES gets 1 s to answer, and answers are reused for 3 s, so public callers cannot multiply calls to it. A
 backend that is down shows in its FES's readiness. Every client build also
@@ -317,11 +317,11 @@ MFE.
 
 ## Scope
 
-| Unit | Routes | Demonstrates |
-|---|---|---|
-| Shell | `/`, `/help` | Frame, static MFE list, theme switcher; home and help as lazy features |
-| Catalog | `/catalog`, `/catalog/:id` | Lean entry; product list and product detail as lazy features |
-| Cart | `/cart` | Lean entry; cart as a lazy feature that loads from its backend |
+| Unit    | Routes                     | Demonstrates                                                           |
+| ------- | -------------------------- | ---------------------------------------------------------------------- |
+| Shell   | `/`, `/help`               | Frame, static MFE list, theme switcher; home and help as lazy features |
+| Catalog | `/catalog`, `/catalog/:id` | Lean entry; product list and product detail as lazy features           |
+| Cart    | `/cart`                    | Lean entry; cart as a lazy feature that loads from its backend         |
 
 Every codebase has a test trigger, used to check error logging and source maps:
 

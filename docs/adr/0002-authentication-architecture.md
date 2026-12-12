@@ -42,17 +42,17 @@ backend.
 
 ## Comparison
 
-| | A | B | C | D | E | F | G |
-|---|---|---|---|---|---|---|---|
-| Tokens readable by page code | Yes | No | No | No | No | No | No |
-| MFEs need a token from the Shell | Yes, against the vision | No | No | No | No | No | No |
-| IdP calls per request | None | None | FES and backend, cached | Backend, cached | None | None | One per FES, cached |
-| Logout reaches units | At token expiry | At token expiry | FES within 30 s, backend within 5 min | Backend within its cache | At ID token expiry, no `/userinfo` | At ID token expiry | At token expiry |
-| Backend reuses the user's token | — | — | No: looks up by `sub` with its own token | Yes, sent to the IdP | — | — | Yes, to the IdP |
-| Audience per backend | Yes | Yes | Yes | Yes | No: `aud` is the login client | Yes | Yes |
-| Personal data in a cookie | — | Profile and roles | `sub` only | `sub` only | Profile | Profile | `sub` only |
-| New signing keys or clients | No | No | No | No | No | A key per FES | A client per FES |
-| Standard use of tokens | Yes | Yes | Yes | Yes | No: APIs take access tokens | Yes | Yes |
+|                                  | A                       | B                 | C                                        | D                        | E                                  | F                  | G                   |
+| -------------------------------- | ----------------------- | ----------------- | ---------------------------------------- | ------------------------ | ---------------------------------- | ------------------ | ------------------- |
+| Tokens readable by page code     | Yes                     | No                | No                                       | No                       | No                                 | No                 | No                  |
+| MFEs need a token from the Shell | Yes, against the vision | No                | No                                       | No                       | No                                 | No                 | No                  |
+| IdP calls per request            | None                    | None              | FES and backend, cached                  | Backend, cached          | None                               | None               | One per FES, cached |
+| Logout reaches units             | At token expiry         | At token expiry   | FES within 30 s, backend within 5 min    | Backend within its cache | At ID token expiry, no `/userinfo` | At ID token expiry | At token expiry     |
+| Backend reuses the user's token  | —                       | —                 | No: looks up by `sub` with its own token | Yes, sent to the IdP     | —                                  | —                  | Yes, to the IdP     |
+| Audience per backend             | Yes                     | Yes               | Yes                                      | Yes                      | No: `aud` is the login client      | Yes                | Yes                 |
+| Personal data in a cookie        | —                       | Profile and roles | `sub` only                               | `sub` only               | Profile                            | Profile            | `sub` only          |
+| New signing keys or clients      | No                      | No                | No                                       | No                       | No                                 | A key per FES      | A client per FES    |
+| Standard use of tokens           | Yes                     | Yes               | Yes                                      | Yes                      | No: APIs take access tokens        | Yes                | Yes                 |
 
 ## Decision
 

@@ -31,11 +31,11 @@ and ID token together, encrypted, on `Path=/auth`.
 
 **D. Three cookies with `openid-client` (chosen).** One cookie per token:
 
-| Cookie | Holds | `Path` |
-|---|---|---|
-| `shop_at` | Lightweight access token, not encrypted | `/` |
-| `shop_rt` | Refresh token, encrypted | `/auth` |
-| `shop_id` | ID token, encrypted | `/auth/logout` |
+| Cookie    | Holds                                   | `Path`         |
+| --------- | --------------------------------------- | -------------- |
+| `shop_at` | Lightweight access token, not encrypted | `/`            |
+| `shop_rt` | Refresh token, encrypted                | `/auth`        |
+| `shop_id` | ID token, encrypted                     | `/auth/logout` |
 
 All are `HttpOnly; Secure; SameSite=Lax`.
 
@@ -43,16 +43,16 @@ All are `HttpOnly; Secure; SameSite=Lax`.
 
 ## Comparison
 
-| | A | B | C | D | E |
-|---|---|---|---|---|---|
-| Tokens readable by page code | No | Yes: an XSS steals the refresh token | No | No | No |
-| Refresh token sent to | Every FES, every request | Every FES | Shell FES, `/auth/*` | Shell FES, `/auth/*` | Shell FES, `/auth/*` |
-| ID token sent to | Every FES, every request | Every FES | Shell FES, `/auth/*` | Shell FES, `/auth/logout` only | Not kept |
-| Secret shared by every FES | Yes, which also decrypts the refresh token | No | No | No | No |
-| Library version shared by every unit | Yes, the cookie format | No | No | No | No |
-| Size on every request | Three tokens, possibly split into chunks | Large | One token | One token | One token |
-| Logout | `id_token_hint` | — | `id_token_hint` | `id_token_hint` | The IdP's confirmation page |
-| Login code written by us | None | — | Routes and cookies | Routes and cookies | Routes and cookies |
+|                                      | A                                          | B                                    | C                    | D                              | E                           |
+| ------------------------------------ | ------------------------------------------ | ------------------------------------ | -------------------- | ------------------------------ | --------------------------- |
+| Tokens readable by page code         | No                                         | Yes: an XSS steals the refresh token | No                   | No                             | No                          |
+| Refresh token sent to                | Every FES, every request                   | Every FES                            | Shell FES, `/auth/*` | Shell FES, `/auth/*`           | Shell FES, `/auth/*`        |
+| ID token sent to                     | Every FES, every request                   | Every FES                            | Shell FES, `/auth/*` | Shell FES, `/auth/logout` only | Not kept                    |
+| Secret shared by every FES           | Yes, which also decrypts the refresh token | No                                   | No                   | No                             | No                          |
+| Library version shared by every unit | Yes, the cookie format                     | No                                   | No                   | No                             | No                          |
+| Size on every request                | Three tokens, possibly split into chunks   | Large                                | One token            | One token                      | One token                   |
+| Logout                               | `id_token_hint`                            | —                                    | `id_token_hint`      | `id_token_hint`                | The IdP's confirmation page |
+| Login code written by us             | None                                       | —                                    | Routes and cookies   | Routes and cookies             | Routes and cookies          |
 
 `express-openid-connect` is built on `openid-client`. The protocol and checks it relies on (discovery, PKCE,
 `state` and `nonce`, the code exchange, ID token checks, refresh, the end-session URL) all come from

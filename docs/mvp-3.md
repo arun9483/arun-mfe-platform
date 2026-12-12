@@ -25,24 +25,24 @@ single-spa, React, New Relic and Vite directly.
 
 ### Duplication today
 
-| Code | Lines | Copies |
-|---|---|---|
+| Code                                                                                                                                                                     | Lines  | Copies                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------------------------------------------------------------- |
 | `server-common/src/auth/**`: token checks, OIDC metadata, caches, FES gate, backend checks, service tokens, cookies, dev bypass, IdP adapter, Keycloak adapter, contract | ~1,050 | 4: Shell, Catalog, Cart and the router's `src/auth`, byte-identical |
-| `trace.ts`, `problem.ts`, `shutdown.ts` | ~95 | 4, identical |
-| `health.ts`, `forward.ts`, `bin/write-version.mjs` | ~110 | 3–4 |
-| Tests of the above | ~530 | 3–4 |
-| Client `auth.ts` (`apiFetch`, refresh lock, login URL), `timeouts.ts` | ~105 | 3: identical in Catalog and Cart, a superset in the Shell |
-| Theme key and no-flash script | small | Shell and shell-stub |
+| `trace.ts`, `problem.ts`, `shutdown.ts`                                                                                                                                  | ~95    | 4, identical                                                        |
+| `health.ts`, `forward.ts`, `bin/write-version.mjs`                                                                                                                       | ~110   | 3–4                                                                 |
+| Tests of the above                                                                                                                                                       | ~530   | 3–4                                                                 |
+| Client `auth.ts` (`apiFetch`, refresh lock, login URL), `timeouts.ts`                                                                                                    | ~105   | 3: identical in Catalog and Cart, a superset in the Shell           |
+| Theme key and no-flash script                                                                                                                                            | small  | Shell and shell-stub                                                |
 
 The router carries cookie and FES gate code it never uses, and "keep the auth copy in step" pull requests show
 the cost of keeping the copies equal.
 
 ### Packages
 
-| Package | Contents | Third-party |
-|---|---|---|
+| Package                                                                     | Contents                                                                                                                                                                                                                                                                                                                                                                                          | Third-party                                                                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `@arun-dev/server`, with subpath exports `/http`, `/auth`, `/auth/keycloak` | `/http`: trace response, problem+json, health and version, `write-version`, graceful shutdown, `forward`, `requiredEnv`, backend auth headers. `/auth`: token checks, OIDC metadata, caches, FES gate, backend checks, service tokens, cookies, dev bypass, operator token, the login lifecycle, the IdP adapter contract and its exported contract tests. `/auth/keycloak`: the Keycloak adapter | Peer dependencies `express`, `jose`, `openid-client`; `newrelic` optional. All called directly |
-| `@arun-dev/client` | `apiFetch` with the refresh lock, `startLogout`, `fetchWithTimeout` and `withTimeout`, login and logout URLs, theme storage key and no-flash script; the runtime config reader comes in phase 2, with the injection that uses it | None: plain TypeScript and browser APIs, so any framework can use it |
+| `@arun-dev/client`                                                          | `apiFetch` with the refresh lock, `startLogout`, `fetchWithTimeout` and `withTimeout`, login and logout URLs, theme storage key and no-flash script; the runtime config reader comes in phase 2, with the injection that uses it                                                                                                                                                                  | None: plain TypeScript and browser APIs, so any framework can use it                           |
 
 ### Generic, not tied to MFEs
 
@@ -51,14 +51,14 @@ backend-for-frontend login with HttpOnly cookies, token checks, problem+json, tr
 Express + JavaScript application can use them, for example a single React SPA served by Express. MVP-3 removes
 the MFE leftovers:
 
-| Today | Change |
-|---|---|
-| Audience derived as `` `${unit}-backend` `` in `auth/backend.ts` and the Keycloak adapter | explicit `audience` and `rolesClient` options |
-| "unit" in option names and messages ("No access to this unit") | neutral wording; messages are options |
-| A user without a role always gets `403` | `requireRole` option, on by default |
-| `newrelic` a required peer dependency | optional: its five calls run only when it is installed |
-| Cookie names `shop_at`, `shop_rt`, `shop_id`, `shop_tx_*`; lock `shop-auth-refresh`; key `shop-theme` | one `cookiePrefix` option, default `shop` |
-| "the shop" in messages | `appName` option, default "the shop" |
+| Today                                                                                                 | Change                                                 |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Audience derived as `` `${unit}-backend` `` in `auth/backend.ts` and the Keycloak adapter             | explicit `audience` and `rolesClient` options          |
+| "unit" in option names and messages ("No access to this unit")                                        | neutral wording; messages are options                  |
+| A user without a role always gets `403`                                                               | `requireRole` option, on by default                    |
+| `newrelic` a required peer dependency                                                                 | optional: its five calls run only when it is installed |
+| Cookie names `shop_at`, `shop_rt`, `shop_id`, `shop_tx_*`; lock `shop-auth-refresh`; key `shop-theme` | one `cookiePrefix` option, default `shop`              |
+| "the shop" in messages                                                                                | `appName` option, default "the shop"                   |
 
 **Auth paths.** `/auth/*` is written out on 31 code lines today, 30 of them in code that moves into the
 packages. One option, `authPaths = { base: '/auth', login, callback, refresh, resume, logout, loggedOut }`,
@@ -89,13 +89,13 @@ MVP-3.
 
 ### Repository, scope and versions
 
-| | Decision |
-|---|---|
-| Repository | New: `arun-web-foundation`, a pnpm workspace with `packages/server` and `packages/client`, its own lint and TypeScript settings taken from the shop's |
-| npm scope | `@arun-dev`, beside `@arun-dev/ui`, `tokens` and `headless`. No `mfe` in the names: the packages are generic |
-| Releases | changesets and `release.yml` with OIDC trusted publishing, as in `arun-design-system` |
-| Versions | `0.x` while MVP-3 is in progress, `1.0.0` when it is done |
-| This repository | Stays documentation only and links to the packages |
+|                 | Decision                                                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository      | New: `arun-web-foundation`, a pnpm workspace with `packages/server` and `packages/client`, its own lint and TypeScript settings taken from the shop's |
+| npm scope       | `@arun-dev`, beside `@arun-dev/ui`, `tokens` and `headless`. No `mfe` in the names: the packages are generic                                          |
+| Releases        | changesets and `release.yml` with OIDC trusted publishing, as in `arun-design-system`                                                                 |
+| Versions        | `0.x` while MVP-3 is in progress, `1.0.0` when it is done                                                                                             |
+| This repository | Stays documentation only and links to the packages                                                                                                    |
 
 Units use published versions. Before a release, `pnpm link` or an override to the sibling checkout; Docker
 builds always use published versions (the registry can lag up to about 8 minutes).
@@ -112,30 +112,30 @@ unchanged.
 
 ### Hard-coded values and their fix
 
-| Where | Today | Fix |
-|---|---|---|
-| Shell, Catalog and Cart FES `index.ts` | `backendAudience: 'shell-backend'`, `'catalog-backend'`, `'cart-backend'` | `BACKEND_AUDIENCE`, default today's value |
-| Mock backends | their own audience, e.g. `'catalog-backend'` | `OIDC_AUDIENCE`, same default |
-| `shop-router/src/index.ts` | audience `'shop-router'`, role `'ops'` | `HEALTH_UNITS_AUDIENCE`, `HEALTH_UNITS_ROLE` |
-| Auth code | `IDP_ADAPTER` accepts only `keycloak` | the adapter is chosen through `@arun-dev/server/auth` |
-| `keycloak/*.yaml` in five repositories | `realm: shop` | `realm: $(env:OIDC_REALM)` (variable substitution is already on) |
-| `shop-shell/keycloak/shop-shell.yaml` | redirect, web origin and post-logout URIs for `shop.test` and `localhost:3000` | from `$(env:PUBLIC_ORIGIN)`; `localhost:3000` only for the default tenant |
-| `compose.sso.yaml` | `…/realms/shop` (4×), alias `shop.test` | `${OIDC_REALM:-shop}`, `${PUBLIC_HOST:-shop.test}` |
-| `compose.yaml` | fixed container and network names | none; the Compose project name per tenant |
-| `docker/certs/` | one committed certificate for `shop.test` and `idp.test` | a script generating one certificate per tenant from its `PUBLIC_HOST` and `IDP_HOST` |
-| `realm.yaml` | test users `alice`, `bob` | per tenant, from its settings |
-| e2e tests, `sso-check` | `shop.test`, `idp.test`, `alice`, `bob` | from env (`E2E_BASE_URL` exists; add the IdP host and users) |
+| Where                                  | Today                                                                          | Fix                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Shell, Catalog and Cart FES `index.ts` | `backendAudience: 'shell-backend'`, `'catalog-backend'`, `'cart-backend'`      | `BACKEND_AUDIENCE`, default today's value                                            |
+| Mock backends                          | their own audience, e.g. `'catalog-backend'`                                   | `OIDC_AUDIENCE`, same default                                                        |
+| `shop-router/src/index.ts`             | audience `'shop-router'`, role `'ops'`                                         | `HEALTH_UNITS_AUDIENCE`, `HEALTH_UNITS_ROLE`                                         |
+| Auth code                              | `IDP_ADAPTER` accepts only `keycloak`                                          | the adapter is chosen through `@arun-dev/server/auth`                                |
+| `keycloak/*.yaml` in five repositories | `realm: shop`                                                                  | `realm: $(env:OIDC_REALM)` (variable substitution is already on)                     |
+| `shop-shell/keycloak/shop-shell.yaml`  | redirect, web origin and post-logout URIs for `shop.test` and `localhost:3000` | from `$(env:PUBLIC_ORIGIN)`; `localhost:3000` only for the default tenant            |
+| `compose.sso.yaml`                     | `…/realms/shop` (4×), alias `shop.test`                                        | `${OIDC_REALM:-shop}`, `${PUBLIC_HOST:-shop.test}`                                   |
+| `compose.yaml`                         | fixed container and network names                                              | none; the Compose project name per tenant                                            |
+| `docker/certs/`                        | one committed certificate for `shop.test` and `idp.test`                       | a script generating one certificate per tenant from its `PUBLIC_HOST` and `IDP_HOST` |
+| `realm.yaml`                           | test users `alice`, `bob`                                                      | per tenant, from its settings                                                        |
+| e2e tests, `sso-check`                 | `shop.test`, `idp.test`, `alice`, `bob`                                        | from env (`E2E_BASE_URL` exists; add the IdP host and users)                         |
 
 Unchanged on purpose: `/api/<unit>` and `/mfe/<unit>` (the platform's contract), the `localhost:300x`
 development defaults and the router's fixed `shell` unit.
 
 ### Client configuration: one build for every tenant
 
-| Built into clients today | Clients | Tenant-specific? |
-|---|---|---|
-| `VITE_API_TIMEOUT_MS`, `VITE_LAZY_CHUNK_TIMEOUT_MS`, `VITE_MFE_*_TIMEOUT_MS` | all | No: platform defaults |
-| `VITE_NEW_RELIC_*` (browser agent values) | Shell | Yes |
-| `PUBLIC_ORIGIN`, `NEW_RELIC_USER_API_KEY`, `NEW_RELIC_BROWSER_APP_ID` (source-map upload) | all | Yes, for the upload only |
+| Built into clients today                                                                  | Clients | Tenant-specific?         |
+| ----------------------------------------------------------------------------------------- | ------- | ------------------------ |
+| `VITE_API_TIMEOUT_MS`, `VITE_LAZY_CHUNK_TIMEOUT_MS`, `VITE_MFE_*_TIMEOUT_MS`              | all     | No: platform defaults    |
+| `VITE_NEW_RELIC_*` (browser agent values)                                                 | Shell   | Yes                      |
+| `PUBLIC_ORIGIN`, `NEW_RELIC_USER_API_KEY`, `NEW_RELIC_BROWSER_APP_ID` (source-map upload) | all     | Yes, for the upload only |
 
 1. **The Shell reads its config at runtime.** The Shell FES already rewrites `index.html`; it also injects
    `<script type="application/json" id="app-config">` with the tenant's public values. No extra request and no
@@ -162,14 +162,14 @@ Secrets never reach the browser: `NEW_RELIC_LICENSE_KEY` (servers), `NEW_RELIC_U
 
 ### Two tenants on Docker Desktop
 
-| | Tenant A | Tenant B |
-|---|---|---|
-| Shop | `https://orga.shop.test` | `https://orgb.shop.test` |
-| IdP | `https://orga-idp.test`, its own Keycloak | `https://orgb-idp.test`, its own Keycloak |
-| Realm | `orga` | `orgb` |
-| Compose project | `tenant-orga` | `tenant-orgb` |
-| Certificate | `orga.shop.test`, `orga-idp.test` | `orgb.shop.test`, `orgb-idp.test` |
-| New Relic | its own apps and keys | its own apps and keys |
+|                 | Tenant A                                  | Tenant B                                  |
+| --------------- | ----------------------------------------- | ----------------------------------------- |
+| Shop            | `https://orga.shop.test`                  | `https://orgb.shop.test`                  |
+| IdP             | `https://orga-idp.test`, its own Keycloak | `https://orgb-idp.test`, its own Keycloak |
+| Realm           | `orga`                                    | `orgb`                                    |
+| Compose project | `tenant-orga`                             | `tenant-orgb`                             |
+| Certificate     | `orga.shop.test`, `orga-idp.test`         | `orgb.shop.test`, `orgb-idp.test`         |
+| New Relic       | its own apps and keys                     | its own apps and keys                     |
 
 - **Its own Keycloak per tenant**, not a realm on a shared one: the tenant controls its IdP, and nothing can be
   shared by accident.
@@ -200,11 +200,11 @@ audiences, `AUTH_COOKIE_KEY`, New Relic keys and app names, and test users. `/et
 
 ### Not in MVP-3
 
-| Item | Why |
-|---|---|
+| Item                           | Why                                                                                                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A different MFE set per tenant | The vision keeps a static MFE list in the Shell; per-tenant sets belong to entitlement and the platform registry. Every tenant gets the same MFEs; each tenant's router already points at its own MFE builds |
-| A second IdP vendor | Two Keycloaks with different realms, hosts and client IDs prove nothing is hard-coded. Another vendor needs its own adapter and settings, a phase of its own. The contract tests stay exported for it |
-| Staging and production | Docker Desktop only |
+| A second IdP vendor            | Two Keycloaks with different realms, hosts and client IDs prove nothing is hard-coded. Another vendor needs its own adapter and settings, a phase of its own. The contract tests stay exported for it        |
+| Staging and production         | Docker Desktop only                                                                                                                                                                                          |
 
 ## Phases
 
@@ -225,20 +225,21 @@ Done on 2026-11-15. `@arun-dev/server` and `@arun-dev/client` are published from
 [arun-web-foundation](https://github.com/arun9483/arun-web-foundation) by its release workflow, with provenance;
 every unit uses them and holds no copy (criteria 2 and 3).
 
-| Repository | Pull request |
-|---|---|
+| Repository          | Pull request                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | arun-web-foundation | #1 workspace, #2 `@arun-dev/server`, #3 `@arun-dev/client`, #5 `startLogout`; releases 0.1.0 (server, client), 0.2.0 (client) |
-| shop-router | #12 |
-| shop-catalog | #17 |
-| shop-cart | #17 |
-| shop-shell | #22; `@arun-shop/shell-stub` 0.3.1 |
-| shop-mfe-platform | #11: `sso-check` runs the adapter contract from `@arun-dev/server` |
+| shop-router         | #12                                                                                                                           |
+| shop-catalog        | #17                                                                                                                           |
+| shop-cart           | #17                                                                                                                           |
+| shop-shell          | #22; `@arun-shop/shell-stub` 0.3.1                                                                                            |
+| shop-mfe-platform   | #11: `sso-check` runs the adapter contract from `@arun-dev/server`                                                            |
 
 **Checked** on Docker Desktop after each unit switched, with the images from `deploy/build.sh`: MVP-1's e2e suite
 with login off (65 passed, 5 that need a server's own port skipped), MVP-2's `sso.spec.ts`, the IdP-down test and
 `sso-check.sh` (all 20 checks, the ID-token expiry one included), so criterion 1 holds.
 
 **Changed from the plan**
+
 - The IdP adapter's `getUnitRoles(sub, unit)` is `getClientRoles(sub, client)`, and `requireUser` takes
   `audience`, `rolesClient` and `requireRole` in place of `unit`.
 - `authNames({ cookiePrefix, authPaths })` gives every cookie name and login path; `appName` and the messages
@@ -259,14 +260,14 @@ stops that; a new e2e test forces the race.
 Done on 2026-11-16. Every hard-coded tenant value is a setting whose default is today's value, and one build
 of each unit serves every tenant (criteria 1, 7 and 10).
 
-| Repository | Pull request |
-|---|---|
-| arun-web-foundation | #7: `connectIdp(settings, adapters)`, `appConfigScript`, `readAppConfig`; releases server 0.2.0, client 0.3.0 |
-| shop-mfe-platform | #12: `OIDC_REALM`, `PUBLIC_HOST`, `DEV_ORIGIN`, `certs.sh`, tenant-aware `sso-check`; #13: `check-tenant-values.sh` |
-| shop-router | #13 |
-| shop-catalog | #18 |
-| shop-cart | #18 |
-| shop-shell | #24 |
+| Repository          | Pull request                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| arun-web-foundation | #7: `connectIdp(settings, adapters)`, `appConfigScript`, `readAppConfig`; releases server 0.2.0, client 0.3.0       |
+| shop-mfe-platform   | #12: `OIDC_REALM`, `PUBLIC_HOST`, `DEV_ORIGIN`, `certs.sh`, tenant-aware `sso-check`; #13: `check-tenant-values.sh` |
+| shop-router         | #13                                                                                                                 |
+| shop-catalog        | #18                                                                                                                 |
+| shop-cart           | #18                                                                                                                 |
+| shop-shell          | #24                                                                                                                 |
 
 **Settings**: `BACKEND_AUDIENCE` (each FES), `OIDC_AUDIENCE` (each backend), `HEALTH_UNITS_AUDIENCE` and
 `HEALTH_UNITS_ROLE` (router), `IDP_ADAPTER` (picks among the adapters a unit passes to `connectIdp`), and
@@ -287,6 +288,7 @@ secrets), the IdP-down test, and `sso-check.sh` (all 20 checks); by hand, the br
 page's values. `check-tenant-values.sh` passes on `main` (criterion 7).
 
 **Changed from the plan**
+
 - Certificates were never committed: `docker/build.sh` already made them. `certs.sh` now makes one tenant's,
   and its "already covered" check works on macOS (LibreSSL has no `-checkhost`, so every build used to
   replace the certificate).
@@ -305,13 +307,13 @@ page's values. `check-tenant-values.sh` passes on `main` (criterion 7).
 Done on 2026-11-17. Two tenants, `orga` and `orgb`, ran side by side on Docker Desktop from the same images,
 behind a local front door (criteria 4–9).
 
-| Repository | Pull request |
-|---|---|
-| shop-mfe-platform | #14: `compose.tenant.yaml`, the front door, `tenant.sh`, tenant settings examples, `sso-check` per tenant |
-| shop-shell | #25: `tenants.spec.ts` and the backend client's default scopes; #26: packages 1.0.0 |
-| shop-catalog, shop-cart | #19: the backend client's default scopes; #20: packages 1.0.0 |
-| shop-router | #14: packages 1.0.0 |
-| arun-web-foundation | #9: `@arun-dev/server` and `@arun-dev/client` 1.0.0 |
+| Repository              | Pull request                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| shop-mfe-platform       | #14: `compose.tenant.yaml`, the front door, `tenant.sh`, tenant settings examples, `sso-check` per tenant |
+| shop-shell              | #25: `tenants.spec.ts` and the backend client's default scopes; #26: packages 1.0.0                       |
+| shop-catalog, shop-cart | #19: the backend client's default scopes; #20: packages 1.0.0                                             |
+| shop-router             | #14: packages 1.0.0                                                                                       |
+| arun-web-foundation     | #9: `@arun-dev/server` and `@arun-dev/client` 1.0.0                                                       |
 
 **How it runs**: `docker/tenant.sh up <id>` runs Compose project `tenant-<id>` from `tenants/<id>.env`
 (gitignored) with the `compose.tenant.yaml` overlay: nginx only on `127.0.0.1:<port>`, the tenant's own
@@ -321,6 +323,7 @@ certificate), its routing table written from the tenant settings files. `tenant.
 source maps for the tenant; `tenant.sh check <id>` runs `sso-check.sh` against it.
 
 **Checked**
+
 - Criterion 4: all seven images identical across the two tenants; each its own Keycloak, realm, hosts,
   certificate and New Relic apps. About 3.1 GB for both.
 - Criterion 5: `tenants.spec.ts` in both directions: a login on one is not a login on the other, every
@@ -338,6 +341,7 @@ none of the realm's default scopes, so their service tokens had no roles and no 
 their default scopes. The default realm was not affected, but would have been after a database reset.
 
 **Notes**
+
 - Docker Desktop's address pools fit about 31 networks and a stack uses 13: the default stack is taken down
   (its data kept) while two tenants run.
 - New Relic's browser key is the account's, the same for every browser app; apps differ by application ID.

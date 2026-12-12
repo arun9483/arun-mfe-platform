@@ -35,10 +35,10 @@ extensions, and SCIM does not cover token types or role claims.
 
 ```ts
 export interface IdpAdapter {
-  getUser(sub: string): Promise<IdpUser | undefined>;               // backend
-  getUnitRoles(sub: string, unit: string): Promise<string[]>;       // backend
-  rolesFromClaims(claims: Record<string, unknown>, unit: string): string[];                       // FES
-  isAccessToken(header: Record<string, unknown>, claims: Record<string, unknown>): boolean;       // FES, backend
+  getUser(sub: string): Promise<IdpUser | undefined>; // backend
+  getUnitRoles(sub: string, unit: string): Promise<string[]>; // backend
+  rolesFromClaims(claims: Record<string, unknown>, unit: string): string[]; // FES
+  isAccessToken(header: Record<string, unknown>, claims: Record<string, unknown>): boolean; // FES, backend
 }
 ```
 

@@ -37,47 +37,47 @@ The comparison assumes the planned direction:
 
 ### Performance
 
-| | A: separate | B: merged |
-|---|---|---|
-| Hops for Shell requests (`index.html`, MFE list, `/api/shell`) | CDN → router → Shell FES | CDN → Shell FES |
-| Hops for MFE requests | CDN → router → MFE FES | Same |
-| Requests that skip a hop | None | Shell requests only: the page, the MFE list and Shell API calls. MFE files and API calls, most of the traffic, keep the same hops |
-| Cold starts on staging (scale to zero) | Router and Shell FES on the first page | One fewer on the first page; MFE entries unchanged |
+|                                                                | A: separate                            | B: merged                                                                                                                         |
+| -------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Hops for Shell requests (`index.html`, MFE list, `/api/shell`) | CDN → router → Shell FES               | CDN → Shell FES                                                                                                                   |
+| Hops for MFE requests                                          | CDN → router → MFE FES                 | Same                                                                                                                              |
+| Requests that skip a hop                                       | None                                   | Shell requests only: the page, the MFE list and Shell API calls. MFE files and API calls, most of the traffic, keep the same hops |
+| Cold starts on staging (scale to zero)                         | Router and Shell FES on the first page | One fewer on the first page; MFE entries unchanged                                                                                |
 
 For example, a user opens `/catalog`, makes 5 Catalog API calls, goes to `/cart`, makes 2 Cart API calls
 and 1 Shell API call. These 12 requests reach the server:
 
-| Request | Count | Skips a hop in B? |
-|---|---|---|
-| `index.html` | 1 | Yes |
-| `/api/shell/mfes` (the MFE list) | 1 | Yes |
-| `/api/shell/*` | 1 | Yes |
-| `/mfe/catalog/entry.js`, `/mfe/cart/entry.js` | 2 | No |
-| `/api/catalog/*` | 5 | No |
-| `/api/cart/*` | 2 | No |
+| Request                                       | Count | Skips a hop in B? |
+| --------------------------------------------- | ----- | ----------------- |
+| `index.html`                                  | 1     | Yes               |
+| `/api/shell/mfes` (the MFE list)              | 1     | Yes               |
+| `/api/shell/*`                                | 1     | Yes               |
+| `/mfe/catalog/entry.js`, `/mfe/cart/entry.js` | 2     | No                |
+| `/api/catalog/*`                              | 5     | No                |
+| `/api/cart/*`                                 | 2     | No                |
 
 Hashed assets are cached at the edge in both options, so neither the router nor a FES sees them after the
 first request per release. The extra hop in A has not been measured.
 
 ### Security
 
-| | A: separate | B: merged |
-|---|---|---|
-| Public-facing process can reach a backend | No | Yes: it reaches the Shell backend and holds its identity token |
-| Entitlement checks | Browser (through the FES entitlement endpoint), FES and backend | Same |
-| Registry exposure | Read only server-side, from a private store | Same |
-| `/health/units`, `/version/units` | Internal-only or operator token | Same |
+|                                           | A: separate                                                     | B: merged                                                      |
+| ----------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
+| Public-facing process can reach a backend | No                                                              | Yes: it reaches the Shell backend and holds its identity token |
+| Entitlement checks                        | Browser (through the FES entitlement endpoint), FES and backend | Same                                                           |
+| Registry exposure                         | Read only server-side, from a private store                     | Same                                                           |
+| `/health/units`, `/version/units`         | Internal-only or operator token                                 | Same                                                           |
 
 ### Independent release and deployment
 
-| | A: separate | B: merged |
-|---|---|---|
-| A Shell release redeploys the routing process | Never | Every time. The routing table still comes from the registry, but the proxy code, its dependencies (Express, `http-proxy-middleware`, Node) and the process running it ship in the Shell image |
-| Deploy gap with all pods replaced at once | Shell paths fail; MFE paths keep working | Every path fails for a few seconds |
-| With blue-green deploys | No gap | No gap, if the image also holds the previous release's hashed assets |
-| A Shell bug, leak or blocked event loop at runtime | Affects Shell paths | Affects routing for every unit |
-| Adding or swapping an MFE (with the registry) | A registry entry; no other deploy | Same |
-| Owner of routing | Platform | Shell team |
+|                                                    | A: separate                              | B: merged                                                                                                                                                                                     |
+| -------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A Shell release redeploys the routing process      | Never                                    | Every time. The routing table still comes from the registry, but the proxy code, its dependencies (Express, `http-proxy-middleware`, Node) and the process running it ship in the Shell image |
+| Deploy gap with all pods replaced at once          | Shell paths fail; MFE paths keep working | Every path fails for a few seconds                                                                                                                                                            |
+| With blue-green deploys                            | No gap                                   | No gap, if the image also holds the previous release's hashed assets                                                                                                                          |
+| A Shell bug, leak or blocked event loop at runtime | Affects Shell paths                      | Affects routing for every unit                                                                                                                                                                |
+| Adding or swapping an MFE (with the registry)      | A registry entry; no other deploy        | Same                                                                                                                                                                                          |
+| Owner of routing                                   | Platform                                 | Shell team                                                                                                                                                                                    |
 
 When the Shell is down, new page loads fail in both options, since `index.html` comes from it. The
 difference is users who already have the app open: in A their MFE keeps loading chunks and calling its
@@ -85,12 +85,12 @@ API; in B those requests fail too.
 
 ### Infra cost
 
-| | A: separate | B: merged |
-|---|---|---|
-| Staging | Router scales to zero: about no cost | About the same |
-| Production | Router baseline pods plus Shell pods | Router baseline pods saved, but Shell pods must carry all uncached traffic |
-| Scaling | Router and Shell scale separately | One setting; Compose also ties `shell-backend` replicas to `SHELL_PODS`, which must be split |
-| Pipelines, repositories, monitoring apps | One more of each | One fewer of each |
+|                                          | A: separate                          | B: merged                                                                                    |
+| ---------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Staging                                  | Router scales to zero: about no cost | About the same                                                                               |
+| Production                               | Router baseline pods plus Shell pods | Router baseline pods saved, but Shell pods must carry all uncached traffic                   |
+| Scaling                                  | Router and Shell scale separately    | One setting; Compose also ties `shell-backend` replicas to `SHELL_PODS`, which must be split |
+| Pipelines, repositories, monitoring apps | One more of each                     | One fewer of each                                                                            |
 
 Total traffic is the same in both options. B saves only the router's fixed baseline, not a share of the
 load.
