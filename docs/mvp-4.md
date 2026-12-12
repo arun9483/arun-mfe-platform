@@ -22,22 +22,22 @@ testable, both integrated in the Shell and standalone on the Shell stub, in any 
 
 ## Terms
 
-| Term | Meaning |
-|---|---|
-| Brand | The design system's brand tier: the palette and the semantic tokens built on it, per theme. Chosen per tenant |
-| Theme | Light, dark or system. Chosen by each user with the Shell's switcher, as in MVP-1 |
-| Integrated mode | An MFE inside the Shell, through the router: on Docker, or locally on `localhost:3000` |
-| Standalone mode | An MFE on the Shell stub with only its own servers, `standalone` or `standalone:dev` (MVP-1) |
+| Term            | Meaning                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| Brand           | The design system's brand tier: the palette and the semantic tokens built on it, per theme. Chosen per tenant |
+| Theme           | Light, dark or system. Chosen by each user with the Shell's switcher, as in MVP-1                             |
+| Integrated mode | An MFE inside the Shell, through the router: on Docker, or locally on `localhost:3000`                        |
+| Standalone mode | An MFE on the Shell stub with only its own servers, `standalone` or `standalone:dev` (MVP-1)                  |
 
 ## Vision change
 
 The vision said "All clients use one common brand from the design system." MVP-4 is a subset of the vision,
 so the vision changes first, in the same pull request as this plan:
 
-| Section | Today | After |
-|---|---|---|
-| Units | All clients use one common brand from the design system. | All clients on a page use one brand from the design system: the tenant's. A tenant's brand is a setting, not a build. |
-| Micro frontends | Each MFE can run **standalone** against a Shell stub, with theme switching. | Each MFE can run **standalone** against a Shell stub, with theme switching, in any tenant's brand. |
+| Section         | Today                                                                       | After                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Units           | All clients use one common brand from the design system.                    | All clients on a page use one brand from the design system: the tenant's. A tenant's brand is a setting, not a build. |
+| Micro frontends | Each MFE can run **standalone** against a Shell stub, with theme switching. | Each MFE can run **standalone** against a Shell stub, with theme switching, in any tenant's brand.                    |
 
 ## What the design system gives
 
@@ -119,11 +119,11 @@ MFEs gain no new code: each bumps `@arun-shop/shell-stub` and documents the two 
 
 ### Tenant settings
 
-| | Default | `orga` | `orgb` |
-|---|---|---|---|
-| `BRAND_NAME` | unset | `orga` | `orgb` |
-| `BRAND_SEED` | unset | e.g. `#0284c7` (sky) | e.g. `#15803d` (green) |
-| Brand | published `arun` | `createBrand()` of its seed | `createBrand()` of its seed |
+|              | Default          | `orga`                      | `orgb`                      |
+| ------------ | ---------------- | --------------------------- | --------------------------- |
+| `BRAND_NAME` | unset            | `orga`                      | `orgb`                      |
+| `BRAND_SEED` | unset            | e.g. `#0284c7` (sky)        | e.g. `#15803d` (green)      |
+| Brand        | published `arun` | `createBrand()` of its seed | `createBrand()` of its seed |
 
 The seeds are examples. Each tenant picks its own in its settings file. `compose.tenant.yaml` passes both
 settings to the tenant's Shell FES, and `tenants/<id>.env.example` lists them. The default stack sets
@@ -139,9 +139,9 @@ its tests check 480 seeds across the colour wheel. MVP-4 relies on this and adds
 build script and does not check its format; in MVP-4 the input comes from settings and ends up in CSS.
 Checked against `@arun-dev/tokens` 1.0.0:
 
-| Setting | Rule | Passed to `createBrand()` unchecked |
-|---|---|---|
-| `BRAND_SEED` | `#rrggbb`, six hex digits | `red` or `#12` give `--color-brand-700: #NaNNaNNaN`, with no error |
+| Setting      | Rule                                     | Passed to `createBrand()` unchecked                                                    |
+| ------------ | ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| `BRAND_SEED` | `#rrggbb`, six hex digits                | `red` or `#12` give `--color-brand-700: #NaNNaNNaN`, with no error                     |
 | `BRAND_NAME` | `[a-z][a-z0-9-]*`, at most 32 characters | Goes into a CSS comment as is: `x */ :root{--a:1} /*` ends the comment and adds a rule |
 
 Before calling `createBrand()`, the Shell FES and the stub check both settings, and that both or neither are
@@ -150,15 +150,15 @@ set. On any failure they refuse to start with a message naming the setting and i
 
 ### Where the code lives
 
-| Repository | Change | Release |
-|---|---|---|
-| `arun-design-system` | None: `createBrand()` and the `arun` brand are used as they are | — |
-| `shop-shell` | Shell FES checks the brand settings and serves the brand; the client drops the bundled brand; the stub does the same and takes the flags | `@arun-shop/shell-stub` 0.4.0 |
-| `shop-catalog`, `shop-cart` | Stub bump; README: standalone in a brand | — |
-| `shop-mfe-platform` | `BRAND_*` in tenant settings, `compose.tenant.yaml`, `.env.example`, README | — |
-| `shop-router` | None: `/brand/*` already goes to the Shell | — |
-| `arun-web-foundation` | None | — |
-| `arun-mfe-platform` | Vision change, this plan, results | — |
+| Repository                  | Change                                                                                                                                   | Release                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `arun-design-system`        | None: `createBrand()` and the `arun` brand are used as they are                                                                          | —                             |
+| `shop-shell`                | Shell FES checks the brand settings and serves the brand; the client drops the bundled brand; the stub does the same and takes the flags | `@arun-shop/shell-stub` 0.4.0 |
+| `shop-catalog`, `shop-cart` | Stub bump; README: standalone in a brand                                                                                                 | —                             |
+| `shop-mfe-platform`         | `BRAND_*` in tenant settings, `compose.tenant.yaml`, `.env.example`, README                                                              | —                             |
+| `shop-router`               | None: `/brand/*` already goes to the Shell                                                                                               | —                             |
+| `arun-web-foundation`       | None                                                                                                                                     | —                             |
+| `arun-mfe-platform`         | Vision change, this plan, results                                                                                                        | —                             |
 
 The Shell FES and the stub each read and check the two settings and call `createBrand()` directly, in about
 20 lines with the same unit tests. Both live in `shop-shell`. A shared package for this little code would cost more
@@ -166,28 +166,28 @@ than it saves, and `@arun-dev/server` stays free of design-system code.
 
 ### Not in MVP-4
 
-| Item | Why |
-|---|---|
-| A tenant's name, logo or favicon | The colours are the design system's brand tier. The header's "Shop", the logo and the favicon are content, a feature of their own |
-| A full palette or custom neutrals per tenant | A seed always meets the contrast requirements; a palette passed in is used unchecked. Can be added later with `CONTRAST_REQUIREMENTS` checked at start |
-| Fonts per tenant | The tokens' font primitives are not part of a brand |
-| A brand per user, or switching brands in the page | One brand per document (design system decision 2). A tenant's users all see its brand |
-| A brand from an MFE | MFEs load no design-system CSS. The Shell, or the stub, owns the page's brand |
-| Staging and production | Docker Desktop only. Staging stays paused (MVP-3) and keeps the `arun` brand |
+| Item                                              | Why                                                                                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A tenant's name, logo or favicon                  | The colours are the design system's brand tier. The header's "Shop", the logo and the favicon are content, a feature of their own                      |
+| A full palette or custom neutrals per tenant      | A seed always meets the contrast requirements; a palette passed in is used unchecked. Can be added later with `CONTRAST_REQUIREMENTS` checked at start |
+| Fonts per tenant                                  | The tokens' font primitives are not part of a brand                                                                                                    |
+| A brand per user, or switching brands in the page | One brand per document (design system decision 2). A tenant's users all see its brand                                                                  |
+| A brand from an MFE                               | MFEs load no design-system CSS. The Shell, or the stub, owns the page's brand                                                                          |
+| Staging and production                            | Docker Desktop only. Staging stays paused (MVP-3) and keeps the `arun` brand                                                                           |
 
 ## What could regress, and how it is kept
 
-| MVP feature | Risk | Kept by |
-|---|---|---|
-| MVP-1 13: standalone looks as in the Shell | Stub and Shell in different brands | Same settings, same code path; the e2e test compares both in a non-default brand too |
-| MVP-1 14: no flash of the other theme | A brand loaded late would flash | The brand is a render-blocking `<link>` in `<head>`; the theme script is unchanged |
-| MVP-1 2–4: lazy loading and budgets | The brand leaves the bundle | Only CSS moves; the Shell's entry gets smaller; no chunk changes |
-| MVP-1 5: fallbacks | A missing brand file would leave the page unstyled | The brand is made at start, or the FES refuses to start; the Shell's health stays as is |
-| MVP-1 11: health and `version.json` | None | Unchanged |
-| WCAG 2.2 AA | A tenant's colours could fail contrast | `createBrand()` fits a seed to the contrast requirements; the axe tests run in each tenant's brand |
-| MVP-3 4: same images for every tenant | A brand built in | The brand is a setting |
-| MVP-3 7: no tenant value in source | Seeds in source | Seeds live only in `tenants/*.env`; defaults are the published `arun` brand |
-| MVP-3 10: allowed public fields | New fields | The brand is not in the app config |
+| MVP feature                                | Risk                                               | Kept by                                                                                            |
+| ------------------------------------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| MVP-1 13: standalone looks as in the Shell | Stub and Shell in different brands                 | Same settings, same code path; the e2e test compares both in a non-default brand too               |
+| MVP-1 14: no flash of the other theme      | A brand loaded late would flash                    | The brand is a render-blocking `<link>` in `<head>`; the theme script is unchanged                 |
+| MVP-1 2–4: lazy loading and budgets        | The brand leaves the bundle                        | Only CSS moves; the Shell's entry gets smaller; no chunk changes                                   |
+| MVP-1 5: fallbacks                         | A missing brand file would leave the page unstyled | The brand is made at start, or the FES refuses to start; the Shell's health stays as is            |
+| MVP-1 11: health and `version.json`        | None                                               | Unchanged                                                                                          |
+| WCAG 2.2 AA                                | A tenant's colours could fail contrast             | `createBrand()` fits a seed to the contrast requirements; the axe tests run in each tenant's brand |
+| MVP-3 4: same images for every tenant      | A brand built in                                   | The brand is a setting                                                                             |
+| MVP-3 7: no tenant value in source         | Seeds in source                                    | Seeds live only in `tenants/*.env`; defaults are the published `arun` brand                        |
+| MVP-3 10: allowed public fields            | New fields                                         | The brand is not in the app config                                                                 |
 
 ## Phases
 
@@ -208,11 +208,11 @@ Each phase is planned again before it starts, and the next starts only when aske
 Done on 2026-12-12. The Shell FES and the Shell stub serve the brand; no client bundle contains one
 (criteria 2–5 and 8).
 
-| Repository | Pull request |
-|---|---|
-| shop-shell | #27; #28 releases `@arun-shop/shell-stub` 0.4.0 |
-| shop-catalog | #21 |
-| shop-cart | #21 |
+| Repository   | Pull request                                    |
+| ------------ | ----------------------------------------------- |
+| shop-shell   | #27; #28 releases `@arun-shop/shell-stub` 0.4.0 |
+| shop-catalog | #21                                             |
+| shop-cart    | #21                                             |
 
 - **Shell FES** (`fes/src/brand.ts`): `BRAND_NAME` and `BRAND_SEED` unset give the published `arun` file;
   both set give `createBrand({ name, seed })`, made once at start. It serves `/brand/<hash>.css` as
@@ -226,6 +226,7 @@ Done on 2026-12-12. The Shell FES and the Shell stub serve the brand; no client 
 - `@arun-dev/tokens` 1.0.0 is a runtime dependency of the Shell FES and the stub. No design-system change.
 
 **Checked**
+
 - Unit tests: the FES's and the stub's brand modules and pages (FES 39, stub 37 tests).
 - Local e2e: 106 passed, with a new `brand.spec.ts` (14 tests): a Shell FES and router of its own in a
   non-default brand; the Shell, Catalog and Cart integrated and standalone (built and development mode) in
@@ -246,10 +247,10 @@ Shell after it; both are in the `<head>`.
 Done on 2026-12-12. `orga` and `orgb` each run in their own brand, side by side, from the same images
 (criteria 1, 3, 6 and 7).
 
-| Repository | Pull request |
-|---|---|
-| shop-mfe-platform | #16 |
-| shop-shell | #29 |
+| Repository        | Pull request |
+| ----------------- | ------------ |
+| shop-mfe-platform | #16          |
+| shop-shell        | #29          |
 
 - `compose.yaml` passes `BRAND_NAME` and `BRAND_SEED` to the Shell FES, empty by default (the `arun` brand).
   `tenants/orga.env.example` sets `orga` and `'#0284c7'` (sky), `tenants/orgb.env.example` `orgb` and
@@ -260,6 +261,7 @@ Done on 2026-12-12. `orga` and `orgb` each run in their own brand, side by side,
   brand stylesheet is ever requested.
 
 **Checked** on Docker Desktop, every image rebuilt from `main`, both tenants behind the front door:
+
 - `tenants.spec.ts`: 3 passed (MVP-3's login isolation and the new brand check for each tenant).
 - On each tenant: MVP-2's `sso.spec.ts` 28 passed (with the tenant's `OIDC_REALM`), and the full
   `sso-check.sh`, all 20 checks.
@@ -272,6 +274,7 @@ Done on 2026-12-12. `orga` and `orgb` each run in their own brand, side by side,
   changes neither source maps nor monitoring.
 
 **Changed from the plan**
+
 - The brand settings are in `compose.yaml`, not `compose.tenant.yaml`: a tenant's settings file already
   fills `compose.yaml`'s variables, and the default stack can then set a brand in `docker/.env` too.
 
@@ -282,14 +285,14 @@ is not changed in MVP-4; `max_fails=0` on each tenant's upstream would fix it.
 
 ## Tests
 
-| Where | What |
-|---|---|
-| Shell FES and stub unit | No settings: the published `arun` file. Both set: `createBrand()`'s output. One set, a seed that is not `#rrggbb` (`red`, `#12`, `#12345g`), or a name outside the rule (`Orga`, `x */`, 33 characters): no start, with the setting named. The page holds exactly one brand `<link>` with the hashed path, served `immutable`; any other `/brand/*` path is a 404 |
-| `shell.spec.ts` | The default page has one brand stylesheet and `arun`'s tokens on `:root`; the theme switcher works as before |
-| `mfes.spec.ts` | Each MFE, integrated, follows the page's brand and theme, with no WCAG 2.2 AA violations, in `arun` and in a non-default brand |
-| `standalone.spec.ts` | "Looks as it does in the Shell", run in `arun` and in a non-default brand; theme switching and axe in that brand; the same in development mode |
-| `tenants.spec.ts` | `orga` and `orgb` each show their own brand on `:root`, in the Shell and in each MFE; with JavaScript off, the first HTML already gives the tenant's tokens (no flash); neither loads the other's or `arun`'s stylesheet |
-| `sso.spec.ts`, `sso-check.sh` | Unchanged, against the default stack and each tenant |
+| Where                         | What                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell FES and stub unit       | No settings: the published `arun` file. Both set: `createBrand()`'s output. One set, a seed that is not `#rrggbb` (`red`, `#12`, `#12345g`), or a name outside the rule (`Orga`, `x */`, 33 characters): no start, with the setting named. The page holds exactly one brand `<link>` with the hashed path, served `immutable`; any other `/brand/*` path is a 404 |
+| `shell.spec.ts`               | The default page has one brand stylesheet and `arun`'s tokens on `:root`; the theme switcher works as before                                                                                                                                                                                                                                                      |
+| `mfes.spec.ts`                | Each MFE, integrated, follows the page's brand and theme, with no WCAG 2.2 AA violations, in `arun` and in a non-default brand                                                                                                                                                                                                                                    |
+| `standalone.spec.ts`          | "Looks as it does in the Shell", run in `arun` and in a non-default brand; theme switching and axe in that brand; the same in development mode                                                                                                                                                                                                                    |
+| `tenants.spec.ts`             | `orga` and `orgb` each show their own brand on `:root`, in the Shell and in each MFE; with JavaScript off, the first HTML already gives the tenant's tokens (no flash); neither loads the other's or `arun`'s stylesheet                                                                                                                                          |
+| `sso.spec.ts`, `sso-check.sh` | Unchanged, against the default stack and each tenant                                                                                                                                                                                                                                                                                                              |
 
 ## Success criteria
 

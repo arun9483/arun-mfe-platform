@@ -27,14 +27,14 @@ user, `azp` = the caller, `aud` = the provider.
 
 ## Comparison
 
-| | A | B | C | D |
-|---|---|---|---|---|
-| Who vouches for the user | The calling service | The IdP | The IdP's signature on the user's token | The IdP |
-| A compromised caller can act as | Any user, within its granted API roles | Only users whose tokens it holds | Only users whose tokens it holds | Any user whose token it holds, at any backend |
-| Provider knows its consumers | Yes: API roles granted in its own settings | Yes | Yes | No |
-| Reuses the user's token | No | Yes, sent to the IdP | Yes | Yes |
-| IdP calls | Client credentials, cached | An exchange per user token, cached | Client credentials | None |
-| Standard | OAuth 2.0 client credentials | RFC 8693 | A custom header | OAuth 2.0 bearer |
+|                                 | A                                          | B                                  | C                                       | D                                             |
+| ------------------------------- | ------------------------------------------ | ---------------------------------- | --------------------------------------- | --------------------------------------------- |
+| Who vouches for the user        | The calling service                        | The IdP                            | The IdP's signature on the user's token | The IdP                                       |
+| A compromised caller can act as | Any user, within its granted API roles     | Only users whose tokens it holds   | Only users whose tokens it holds        | Any user whose token it holds, at any backend |
+| Provider knows its consumers    | Yes: API roles granted in its own settings | Yes                                | Yes                                     | No                                            |
+| Reuses the user's token         | No                                         | Yes, sent to the IdP               | Yes                                     | Yes                                           |
+| IdP calls                       | Client credentials, cached                 | An exchange per user token, cached | Client credentials                      | None                                          |
+| Standard                        | OAuth 2.0 client credentials               | RFC 8693                           | A custom header                         | OAuth 2.0 bearer                              |
 
 ## Decision
 

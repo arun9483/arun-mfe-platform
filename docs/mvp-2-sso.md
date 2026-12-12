@@ -18,24 +18,24 @@ Decisions and the alternatives weighed are in the ADRs:
 
 ## Scope
 
-| In MVP-2 | Not in MVP-2 |
-|---|---|
-| Login, refresh and logout, owned by the Shell | A second app on another origin to prove single sign-on across apps |
-| Every Shell and MFE route protected | Public pages |
-| Checks in every FES and backend, failing closed | Entitlement (which MFEs a user may see): later |
-| `/api/<unit>/me` in every unit | Staging and production |
-| Backend-to-backend calls with the caller's own identity | A branded login page (Keycloak's default theme) |
-| `/health/units*` and `/version/units*` behind an operator token | |
-| Standalone MFEs with a development-only bypass | |
+| In MVP-2                                                        | Not in MVP-2                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Login, refresh and logout, owned by the Shell                   | A second app on another origin to prove single sign-on across apps |
+| Every Shell and MFE route protected                             | Public pages                                                       |
+| Checks in every FES and backend, failing closed                 | Entitlement (which MFEs a user may see): later                     |
+| `/api/<unit>/me` in every unit                                  | Staging and production                                             |
+| Backend-to-backend calls with the caller's own identity         | A branded login page (Keycloak's default theme)                    |
+| `/health/units*` and `/version/units*` behind an operator token |                                                                    |
+| Standalone MFEs with a development-only bypass                  |                                                                    |
 
 ## Terms
 
-| Term | What it is | Issued to | Kept in | Used for |
-|---|---|---|---|---|
-| **Lightweight access token** | The logged-in user's access token: a signed JWT with only `sub`, `sid`, `iss`, `exp`, `iat`, `jti`, `azp` and `aud`; no profile, no roles | `shell-fes` | Cookie `shop_at` | Browser → FES → its backend: which user the request is for |
-| **Refresh token** | Gets a new lightweight access token while the IdP's session lives | `shell-fes` | Cookie `shop_rt` | Shell FES → IdP only |
-| **ID token** | Tells the Shell FES who logged in. Never a bearer for an API | `shell-fes` | Cookie `shop_id` | Checked at login; `id_token_hint` at logout |
-| **Service access token** | A backend's, or the operator caller's, own token from the client-credentials flow; a full JWT with its roles | Each backend's client, `shop-ops` | The caller's memory, reused until shortly before expiry | Backend → IdP, backend → backend, operator → `/health/units*` |
+| Term                         | What it is                                                                                                                                | Issued to                         | Kept in                                                 | Used for                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------- |
+| **Lightweight access token** | The logged-in user's access token: a signed JWT with only `sub`, `sid`, `iss`, `exp`, `iat`, `jti`, `azp` and `aud`; no profile, no roles | `shell-fes`                       | Cookie `shop_at`                                        | Browser → FES → its backend: which user the request is for    |
+| **Refresh token**            | Gets a new lightweight access token while the IdP's session lives                                                                         | `shell-fes`                       | Cookie `shop_rt`                                        | Shell FES → IdP only                                          |
+| **ID token**                 | Tells the Shell FES who logged in. Never a bearer for an API                                                                              | `shell-fes`                       | Cookie `shop_id`                                        | Checked at login; `id_token_hint` at logout                   |
+| **Service access token**     | A backend's, or the operator caller's, own token from the client-credentials flow; a full JWT with its roles                              | Each backend's client, `shop-ops` | The caller's memory, reused until shortly before expiry | Backend → IdP, backend → backend, operator → `/health/units*` |
 
 `sub` is the user's permanent ID and the only user key units store. `sid` names one login session; a user
 logged in on two devices has two.
@@ -71,16 +71,16 @@ IdP is not behind the router; nginx publishes it on its own port, so it is a sep
 
 ## Ownership
 
-| Piece | Repository | Owns |
-|---|---|---|
-| Keycloak, its Postgres database, realm basics (realm, lifetimes, test users), the `shop-ops` client, the settings importer | `shop-mfe-platform` (`docker/`, `keycloak/`) | Running the IdP and applying every repository's settings |
-| `shell-fes` and `shell-backend` clients, Shell roles | `shop-shell` (`keycloak/`) | The login client and Shell roles |
-| `catalog-backend` client, Catalog roles and API roles, its grants to consumers | `shop-catalog` (`keycloak/`) | Who may use Catalog, and for what |
-| `cart-backend` client, Cart roles and API roles, its grants | `shop-cart` (`keycloak/`) | The same for Cart |
-| `shop-router` client: the audience and holder of the `ops` role | `shop-router` (`keycloak/`) | Who may read unit health and versions |
-| Login lifecycle and all three cookies | `shop-shell` (Shell FES) | The only place tokens are received, refreshed or cleared |
-| FES and backend checks, `/me`, the IdP adapter | `server-common/` in each unit, copied as in MVP-1 | Checks, lookups, the only IdP-specific code |
-| Vision, this document, ADRs | `arun-mfe-platform` | Requirements and decisions |
+| Piece                                                                                                                      | Repository                                        | Owns                                                     |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------- |
+| Keycloak, its Postgres database, realm basics (realm, lifetimes, test users), the `shop-ops` client, the settings importer | `shop-mfe-platform` (`docker/`, `keycloak/`)      | Running the IdP and applying every repository's settings |
+| `shell-fes` and `shell-backend` clients, Shell roles                                                                       | `shop-shell` (`keycloak/`)                        | The login client and Shell roles                         |
+| `catalog-backend` client, Catalog roles and API roles, its grants to consumers                                             | `shop-catalog` (`keycloak/`)                      | Who may use Catalog, and for what                        |
+| `cart-backend` client, Cart roles and API roles, its grants                                                                | `shop-cart` (`keycloak/`)                         | The same for Cart                                        |
+| `shop-router` client: the audience and holder of the `ops` role                                                            | `shop-router` (`keycloak/`)                       | Who may read unit health and versions                    |
+| Login lifecycle and all three cookies                                                                                      | `shop-shell` (Shell FES)                          | The only place tokens are received, refreshed or cleared |
+| FES and backend checks, `/me`, the IdP adapter                                                                             | `server-common/` in each unit, copied as in MVP-1 | Checks, lookups, the only IdP-specific code              |
+| Vision, this document, ADRs                                                                                                | `arun-mfe-platform`                               | Requirements and decisions                               |
 
 **Settings per repository.** Each repository keeps `keycloak/<repository>.yaml` (see the appendix).
 `shop-mfe-platform` runs [`keycloak-config-cli`](https://github.com/adorsys/keycloak-config-cli) at start: the
@@ -94,16 +94,16 @@ file, so each file is the full list of who may use that unit.
 Realm `shop` on Keycloak 26.8.2, with Postgres 18.6, applied by `keycloak-config-cli` 6.5.1. The files themselves
 are in each repository's `keycloak/` folder; the appendix lists them.
 
-| Client | Owner | Type | Settings |
-|---|---|---|---|
-| `shell-fes` | `shop-shell` | Confidential; authorization code with PKCE | Redirect `https://shop.test/auth/callback` (and `http://localhost:3000/auth/callback` for local e2e); "Always use lightweight access token" on; mappers putting `sub` and the units' audiences into lightweight tokens |
-| `shell-backend`, `catalog-backend`, `cart-backend` | Each unit | Confidential; service account only, never signs a user in | Service account holds `realm-management` → `view-users`. Optional scope `kc-admin-api`, asked for only for admin API calls. Defines the unit's user roles (`catalog-viewer`, …) and API roles (`catalog-api:read-products`, …), granted through the unit's groups |
-| `shop-router` | `shop-router` | Bearer-only: no secret, never logs in | Defines the `ops` role |
-| `shop-ops` | `shop-mfe-platform` | Confidential; service account only | Granted `shop-router` → `ops` |
+| Client                                             | Owner               | Type                                                      | Settings                                                                                                                                                                                                                                                          |
+| -------------------------------------------------- | ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shell-fes`                                        | `shop-shell`        | Confidential; authorization code with PKCE                | Redirect `https://shop.test/auth/callback` (and `http://localhost:3000/auth/callback` for local e2e); "Always use lightweight access token" on; mappers putting `sub` and the units' audiences into lightweight tokens                                            |
+| `shell-backend`, `catalog-backend`, `cart-backend` | Each unit           | Confidential; service account only, never signs a user in | Service account holds `realm-management` → `view-users`. Optional scope `kc-admin-api`, asked for only for admin API calls. Defines the unit's user roles (`catalog-viewer`, …) and API roles (`catalog-api:read-products`, …), granted through the unit's groups |
+| `shop-router`                                      | `shop-router`       | Bearer-only: no secret, never logs in                     | Defines the `ops` role                                                                                                                                                                                                                                            |
+| `shop-ops`                                         | `shop-mfe-platform` | Confidential; service account only                        | Granted `shop-router` → `ops`                                                                                                                                                                                                                                     |
 
 FESes have no client of their own: only the Shell FES signs users in, with `shell-fes`.
 
-**Audience without editing other repositories.** Keycloak's *audience resolve* mapper adds a client to `aud`
+**Audience without editing other repositories.** Keycloak's _audience resolve_ mapper adds a client to `aud`
 when the user holds one of that client's roles, so a user with a Catalog role gets `aud: catalog-backend`
 without `shell-fes` naming Catalog. `shell-fes` carries its own copy with "Add to lightweight access token"
 on, and a `sub` mapper with the same switch: Keycloak leaves `sub` out of lightweight tokens otherwise.
@@ -120,20 +120,20 @@ token it sends to another backend never carries admin API rights.
 **Applying.** Two passes: realm basics and each repository's `keycloak/shop-*.yaml`, then each repository's
 `keycloak/grants.yaml`, which grants roles to other repositories' service accounts once those exist.
 
-| Setting | Value | Why |
-|---|---|---|
-| Access token lifespan | 5 min | Bounds how long a logged-out user's token still passes a local check |
-| Session idle / maximum | 30 min / 10 h | Refresh stops working when the session ends |
-| Refresh token rotation | Off | Several tabs may refresh at once |
-| Test users | `alice` (every unit's roles), `bob` (no Catalog role, to test `403`); passwords in gitignored `.env` | Repeatable e2e |
+| Setting                | Value                                                                                                | Why                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Access token lifespan  | 5 min                                                                                                | Bounds how long a logged-out user's token still passes a local check |
+| Session idle / maximum | 30 min / 10 h                                                                                        | Refresh stops working when the session ends                          |
+| Refresh token rotation | Off                                                                                                  | Several tabs may refresh at once                                     |
+| Test users             | `alice` (every unit's roles), `bob` (no Catalog role, to test `403`); passwords in gitignored `.env` | Repeatable e2e                                                       |
 
 ## Tokens and cookies
 
-| Cookie | Holds | Attributes | Sent to | Read by |
-|---|---|---|---|---|
-| `shop_at` | Lightweight access token, not encrypted | `HttpOnly; Secure; SameSite=Lax; Path=/` | Every request | Every FES, which checks it with `jose`; no shared secret |
-| `shop_rt` | Refresh token, encrypted | `HttpOnly; Secure; SameSite=Lax; Path=/auth` | `/auth/*` only | Shell FES |
-| `shop_id` | ID token, encrypted | `HttpOnly; Secure; SameSite=Lax; Path=/auth/logout` | `/auth/logout` only | Shell FES |
+| Cookie    | Holds                                   | Attributes                                          | Sent to             | Read by                                                  |
+| --------- | --------------------------------------- | --------------------------------------------------- | ------------------- | -------------------------------------------------------- |
+| `shop_at` | Lightweight access token, not encrypted | `HttpOnly; Secure; SameSite=Lax; Path=/`            | Every request       | Every FES, which checks it with `jose`; no shared secret |
+| `shop_rt` | Refresh token, encrypted                | `HttpOnly; Secure; SameSite=Lax; Path=/auth`        | `/auth/*` only      | Shell FES                                                |
+| `shop_id` | ID token, encrypted                     | `HttpOnly; Secure; SameSite=Lax; Path=/auth/logout` | `/auth/logout` only | Shell FES                                                |
 
 - **`Path` decides which server gets a cookie; `HttpOnly` hides it from page code.** Page loads, `entry.js`,
   chunks and API calls carry only `shop_at`. The refresh and ID tokens reach only the Shell FES, and only on
@@ -151,6 +151,7 @@ token it sends to another backend never carries admin API rights.
 ## Flows
 
 ### Login
+
 1. A protected request without a valid `shop_at`: a page is redirected to `/auth/resume?returnTo=<path>`
    (see "Page load with an expired login"), which goes on to `/auth/login?returnTo=<path>` when there is no
    login to refresh; an API call or `entry.js` gets `401` problem+json.
@@ -170,6 +171,7 @@ token it sends to another backend never carries admin API rights.
    `shop_at`, because another tab logged in, it redirects to `returnTo`; otherwise it starts a new login.
 
 ### Page and MFE load
+
 1. The Shell's HTML, every `/mfe/<name>/entry.js` and every `/api/*` need a valid `shop_at`. Hashed files
    hold no data and stay public and edge-cacheable. Pages have no file extension: a missing file (e.g.
    `/favicon.ico`) is a plain `404`, never the app and never through the gate, where an expired login would
@@ -185,7 +187,9 @@ token it sends to another backend never carries admin API rights.
    "unavailable" fallback, as in MVP-1. MFEs need no code for this (decided 2026-11-11).
 
 ### API call
+
 For example `GET /api/catalog/products`:
+
 1. **FES.** Checks `shop_at` with `jose`: signature, `iss`, `exp`, `azp = shell-fes`, and that it is an access
    token (`idp.isAccessToken`). A token without this unit's backend in `aud` is a `403` at once: the IdP puts
    it there only when the user holds one of the unit's roles, and the backend would otherwise answer `401`,
@@ -196,7 +200,7 @@ For example `GET /api/catalog/products`:
 3. **Backend.** Checks the token with `jose`: signature, `iss`, `exp`, its own name in `aud`, and the token
    type. Takes `sub` and `sid`, calls `newrelic.setUserID(sub)`, then through the IdP adapter, with its own
    service access token: `idp.isSessionActive(sub, sid)`, `idp.getUser(sub)` and `idp.getUnitRoles(sub,
-   'catalog')`, cached per `sid` for 15 s. An ended session or a disabled user is `401`; a missing role
+'catalog')`, cached per `sid` for 15 s. An ended session or a disabled user is `401`; a missing role
    is `403`. The request is handled with `sub` as the user key.
 4. The backend never sends the lightweight access token anywhere.
 
@@ -204,6 +208,7 @@ Keycloak refuses lightweight access tokens at `/userinfo`, so the FES asks its b
 everything the decision needs. The FES needs no client of its own and makes no IdP call.
 
 ### Refresh
+
 1. A FES finds `shop_at` expired and answers `401` problem+json.
 2. The client takes the lock `shop-auth-refresh` with the [Web Locks API](https://w3c.github.io/web-locks/)
    (`navigator.locks.request`), which every tab of the shop shares. Inside the lock it first retries the
@@ -217,16 +222,17 @@ everything the decision needs. The FES needs no client of its own and makes no I
    down (decided in phase 5).
 
 ### Page load with an expired login
+
 A page load (a full navigation, not a call from the client) cannot use the client's refresh: `shop_rt` is on
 `Path=/auth`, so the page's request does not carry it. So the gate sends the page to
 `/auth/resume?returnTo=<path>`, which does (verification finding F9):
 
-| `/auth/resume` finds | Then |
-|---|---|
-| `shop_rt`, refresh succeeds | Sets the three cookies and redirects to `returnTo`. The browser never visits the IdP. |
-| No `shop_rt`, or the IdP's session has ended | Clears the cookies (if any) and redirects to `/auth/login?returnTo=<path>`. |
-| `Sec-Fetch-Site` other than `same-origin` or `none`, or missing | No refresh: redirects to `/auth/login?returnTo=<path>`, as before F9. |
-| The IdP cannot answer | The shop's HTML `503`, **Try again** linking to `returnTo`. |
+| `/auth/resume` finds                                            | Then                                                                                  |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `shop_rt`, refresh succeeds                                     | Sets the three cookies and redirects to `returnTo`. The browser never visits the IdP. |
+| No `shop_rt`, or the IdP's session has ended                    | Clears the cookies (if any) and redirects to `/auth/login?returnTo=<path>`.           |
+| `Sec-Fetch-Site` other than `same-origin` or `none`, or missing | No refresh: redirects to `/auth/login?returnTo=<path>`, as before F9.                 |
+| The IdP cannot answer                                           | The shop's HTML `503`, **Try again** linking to `returnTo`.                           |
 
 **Try again** always links to the shop page asked for (`returnTo`), never an `/auth` address, so the gate
 decides afresh: a login refreshed in another tab loads the page at once. Without a `returnTo`, or with one
@@ -238,6 +244,7 @@ and a lock name with the Shell, never code, as the vision requires. No tab refre
 happens only when a call is refused, so hidden tabs do nothing.
 
 ### Logout
+
 1. The Shell client calls `newrelic.setUserId(null)`, then submits a `POST` form to `/auth/logout`, so the
    browser follows the redirects that come back.
 2. The Shell FES reads the ID token from `shop_id`, clears the three cookies and redirects to the IdP's
@@ -258,12 +265,12 @@ Log out ─► POST shop.test/auth/logout ─303─► GET idp.test/…/logout?i
            GET shop.test/auth/logged-out ◄─302─────┘ ─► tells the other tabs ─► / ─► asks to log in
 ```
 
-| | `POST /auth/logout` | `GET /auth/logged-out` |
-|---|---|---|
-| Called by | The Shell's **Log out** button | The IdP, as its `post_logout_redirect_uri` |
-| Does | Reads `shop_id`, clears the three cookies, redirects to the IdP's end-session endpoint | Tells the other tabs (`BroadcastChannel` `shop-auth`), then goes to `/` |
-| Receives | All three cookies (`shop_id` only ever reaches this path) | No IdP cookies; the shop's are already cleared |
-| Protection | `POST` only, `Origin` checked: another site cannot log a user out | Changes nothing, so a `GET` |
+|            | `POST /auth/logout`                                                                    | `GET /auth/logged-out`                                                  |
+| ---------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Called by  | The Shell's **Log out** button                                                         | The IdP, as its `post_logout_redirect_uri`                              |
+| Does       | Reads `shop_id`, clears the three cookies, redirects to the IdP's end-session endpoint | Tells the other tabs (`BroadcastChannel` `shop-auth`), then goes to `/` |
+| Receives   | All three cookies (`shop_id` only ever reaches this path)                              | No IdP cookies; the shop's are already cleared                          |
+| Protection | `POST` only, `Origin` checked: another site cannot log a user out                      | Changes nothing, so a `GET`                                             |
 
 Both are needed. The shop cannot end the IdP's session itself: the IdP's cookies are on the IdP's own host
 (F4), so the browser must visit the IdP's logout; clearing only the shop's cookies would let the next login
@@ -272,16 +279,17 @@ browser is back at `/auth/logged-out`, when the IdP's session has certainly ende
 log in again on that session (found in phase 2).
 
 ### Several tabs
+
 Every tab of one browser profile shares the cookies, so all tabs always hold the same tokens. The Shell keeps
 the tabs in step with a [`BroadcastChannel`](https://html.spec.whatwg.org/multipage/web-messaging.html#broadcasting-to-other-browsing-contexts)
 named `shop-auth`. The Shell client keeps the `sub` it shows in page memory, set from `/api/shell/me`; it is
 not written to storage or a cookie, a reload clears it, and no server stores it, so servers stay stateless.
 
-| Event in one tab | Message | Every other tab's Shell |
-|---|---|---|
-| Logout | `{ type: 'logged-out' }`, sent by `/auth/logged-out` once the IdP's session has ended | Navigates to `/auth/login?returnTo=<its path>` at once, so no tab keeps showing the user's data |
-| Login | `{ type: 'logged-in', sub }`, sent whenever the Shell shows a user | Showing another `sub`: reloads (see below). A tab on the IdP's login page is on another origin and gets no message; Keycloak continues it by itself (see below) |
-| Refresh | None: the Web Lock above coordinates it | — |
+| Event in one tab | Message                                                                               | Every other tab's Shell                                                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Logout           | `{ type: 'logged-out' }`, sent by `/auth/logged-out` once the IdP's session has ended | Navigates to `/auth/login?returnTo=<its path>` at once, so no tab keeps showing the user's data                                                                 |
+| Login            | `{ type: 'logged-in', sub }`, sent whenever the Shell shows a user                    | Showing another `sub`: reloads (see below). A tab on the IdP's login page is on another origin and gets no message; Keycloak continues it by itself (see below) |
+| Refresh          | None: the Web Lock above coordinates it                                               | —                                                                                                                                                               |
 
 - **Another user in another tab.** Tab A shows alice; in tab B the user logs out and logs in as bob. Tab A's
   next request would run as bob while its screen still shows alice. So a Shell client that learns of another `sub`,
@@ -307,6 +315,7 @@ without Web Locks each tab refreshes on its own; without `BroadcastChannel` othe
 they become visible or make their next call.
 
 ### `/api/<unit>/me`
+
 Answered by the unit's backend from the checks in "API call": `idp.isSessionActive(sub, sid)`,
 `idp.getUser(sub)` and `idp.getUnitRoles(sub, unit)`. It is also the FES's gate. Field names follow
 [OpenID Connect Core §5.1](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims), plus
@@ -333,11 +342,13 @@ Each client calls only its own unit's `/me`, and only when its UI needs the user
 `newrelic.setUserId`.
 
 ### Backend to backend
+
 Built in phase 4: Cart's backend reads product names and prices from Catalog's backend.
+
 1. Cart's backend gets its service access token (client credentials, no admin scope, reused until shortly
    before expiry; `serviceCaller`).
 2. It calls `GET /service/products?ids=…` on Catalog's backend with `Authorization: Bearer <service access
-   token>` and the user's `sub` in `X-Shop-User-Sub`. Never the user's token.
+token>` and the user's `sub` in `X-Shop-User-Sub`. Never the user's token.
 3. Catalog's backend checks the token with `jose` (`requireService`): its own name in `aud`, an access token
    with no `sid` (so never a user's token), and the caller's API role (`catalog-api:read-products`, read through
    `idp.serviceRoles`). Anything else is refused: `401`, or `403` for a token that names Catalog but lacks the
@@ -356,6 +367,7 @@ requires. Links to another unit's pages stay plain URLs; the target unit checks 
 MFEs (the vision's event service) carry only IDs.
 
 ### Unit health and version for operators
+
 1. `shop-ops` gets a service access token holding `shop-router` → `ops`.
 2. It calls `/health/units*` or `/version/units*` with `Authorization: Bearer <service access token>`.
 3. The router checks it with `requireService`: `shop-router` in `aud`, no `sid`, and the `ops` role; otherwise
@@ -367,11 +379,11 @@ MFEs (the vision's event service) carry only IDs.
 
 ## Checks per layer
 
-| Layer | Checks | Decides | Fails with |
-|---|---|---|---|
-| Browser | Nothing enforced | What to show, from `/me` | — |
-| Router | Only `/health/units*`, `/version/units*`: `aud`, `ops` role | Operator access | `401`, `403` |
-| FES | `shop_at`: signature, `iss`, `exp`, `azp`, token type; its backend in `aud`; gate: its backend's `/me` | Logged in? Allowed into this unit? | `401`, `403` |
+| Layer   | Checks                                                                                                                                                                | Decides                                       | Fails with   |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------ |
+| Browser | Nothing enforced                                                                                                                                                      | What to show, from `/me`                      | —            |
+| Router  | Only `/health/units*`, `/version/units*`: `aud`, `ops` role                                                                                                           | Operator access                               | `401`, `403` |
+| FES     | `shop_at`: signature, `iss`, `exp`, `azp`, token type; its backend in `aud`; gate: its backend's `/me`                                                                | Logged in? Allowed into this unit?            | `401`, `403` |
 | Backend | Lightweight access token: signature, `iss`, `exp`, `aud`, token type; then live session by `sid`, `enabled` and roles by `sub`. Service access token: `aud`, API role | Everything about the data: ownership, actions | `401`, `403` |
 
 **Fail closed.** If the IdP cannot be reached, a check answers `503`, never "allow". Every refusal is
@@ -418,17 +430,17 @@ export interface IdpAdapter {
 }
 ```
 
-| Concern | Standard, any IdP | Keycloak adapter |
-|---|---|---|
-| Login, refresh, logout, discovery | OIDC Core, RP-Initiated Logout, Discovery | — |
-| Token checks | JWT and JWKS: `iss`, `exp`, `aud`, `azp` | — |
-| Service access tokens | OAuth 2.0 client credentials | — |
-| Token type | RFC 9068 header `typ: at+jwt`, where the IdP uses it | Claim `typ` is `Bearer` (`ID` for an ID token, `Refresh` for a refresh token) |
-| Admin API token | — | Client credentials with `scope=kc-admin-api` |
-| User by `sub` | — | `GET /admin/realms/shop/users/<sub>` |
-| Roles by `sub` | — | `GET /admin/realms/shop/users/<sub>/groups?briefRepresentation=false`: each group's roles by client ID. `view-users` cannot look up a client's internal ID, which the role-mapping endpoints need |
-| Live session | — | `GET /admin/realms/shop/users/<sub>/sessions` contains the token's `sid` |
-| Roles in a service access token | — | `serviceRoles`: `resource_access.<client>.roles` |
+| Concern                           | Standard, any IdP                                    | Keycloak adapter                                                                                                                                                                                  |
+| --------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Login, refresh, logout, discovery | OIDC Core, RP-Initiated Logout, Discovery            | —                                                                                                                                                                                                 |
+| Token checks                      | JWT and JWKS: `iss`, `exp`, `aud`, `azp`             | —                                                                                                                                                                                                 |
+| Service access tokens             | OAuth 2.0 client credentials                         | —                                                                                                                                                                                                 |
+| Token type                        | RFC 9068 header `typ: at+jwt`, where the IdP uses it | Claim `typ` is `Bearer` (`ID` for an ID token, `Refresh` for a refresh token)                                                                                                                     |
+| Admin API token                   | —                                                    | Client credentials with `scope=kc-admin-api`                                                                                                                                                      |
+| User by `sub`                     | —                                                    | `GET /admin/realms/shop/users/<sub>`                                                                                                                                                              |
+| Roles by `sub`                    | —                                                    | `GET /admin/realms/shop/users/<sub>/groups?briefRepresentation=false`: each group's roles by client ID. `view-users` cannot look up a client's internal ID, which the role-mapping endpoints need |
+| Live session                      | —                                                    | `GET /admin/realms/shop/users/<sub>/sessions` contains the token's `sid`                                                                                                                          |
+| Roles in a service access token   | —                                                    | `serviceRoles`: `resource_access.<client>.roles`                                                                                                                                                  |
 
 - Nothing outside the adapter calls an IdP-specific endpoint or reads an IdP-specific claim.
 - The adapter caches per `sid` and fails closed.
@@ -444,11 +456,11 @@ export interface IdpAdapter {
 
 All open source.
 
-| Package | Used by | For |
-|---|---|---|
-| [`openid-client`](https://www.npmjs.com/package/openid-client) | Shell FES (login, refresh, logout); every backend (client credentials) | OIDC and OAuth flows. OpenID-certified |
-| [`jose`](https://www.npmjs.com/package/jose) | Every FES and backend, the router | Checking tokens against the IdP's cached public keys; encrypting `shop_rt` and `shop_id` |
-| [`keycloak-config-cli`](https://github.com/adorsys/keycloak-config-cli) | `shop-mfe-platform` (a container) | Applying every repository's IdP settings |
+| Package                                                                 | Used by                                                                | For                                                                                      |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [`openid-client`](https://www.npmjs.com/package/openid-client)          | Shell FES (login, refresh, logout); every backend (client credentials) | OIDC and OAuth flows. OpenID-certified                                                   |
+| [`jose`](https://www.npmjs.com/package/jose)                            | Every FES and backend, the router                                      | Checking tokens against the IdP's cached public keys; encrypting `shop_rt` and `shop_id` |
+| [`keycloak-config-cli`](https://github.com/adorsys/keycloak-config-cli) | `shop-mfe-platform` (a container)                                      | Applying every repository's IdP settings                                                 |
 
 IdP admin calls are plain `fetch`. Not used: `express-openid-connect` (one cookie only, see
 [ADR 0003](adr/0003-session-cookies.md)), `keycloak-connect` (deprecated by Keycloak) and `keycloak-js`
@@ -491,10 +503,10 @@ Deploy builds never set it. Login, refresh, logout and real IdP lookups are test
 
 ## Monitoring
 
-| Where | Call | When |
-|---|---|---|
-| Shell client | `newrelic.setUserId(sub)`, `setUserId(null)` | After `/api/shell/me`; at logout |
-| Every FES and backend | `newrelic.setUserID(sub)` | After its token check |
+| Where                 | Call                                         | When                             |
+| --------------------- | -------------------------------------------- | -------------------------------- |
+| Shell client          | `newrelic.setUserId(sub)`, `setUserId(null)` | After `/api/shell/me`; at logout |
+| Every FES and backend | `newrelic.setUserID(sub)`                    | After its token check            |
 
 Browser events and server transactions then carry `enduser.id`, so one user can be followed from browser to
 backend. Only `sub` is sent, never an email or username. This is the one call the Shell makes on its
@@ -504,34 +516,34 @@ backend. Only `sub` is sent, never an email or username. This is the one call th
 
 Every switch is off by default.
 
-| Variable | Used by | Default |
-|---|---|---|
-| `AUTH_ENABLED` | every FES and backend | `false`: MVP-1 behaviour |
-| `HEALTH_UNITS_AUTH` | router | `false`; with it, the router also needs `OIDC_ISSUER_URL` and `OIDC_INTERNAL_URL` |
-| `CATALOG_BACKEND_URL` | Cart's backend | unset: Cart keeps its own names and prices (MVP-1) |
-| `OIDC_ISSUER_URL` | every FES and backend, the router | `https://idp.test/realms/shop` |
-| `OIDC_INTERNAL_URL` | every FES and backend, the router | `http://keycloak:8080/realms/shop`: where the server reaches the IdP inside Docker |
-| `PUBLIC_ORIGIN` | Shell FES | `https://shop.test`: the callback, logout and `Origin` checks |
-| `LOGIN_CLIENT_ID` | an MFE's FES | `shell-fes`: the only login client whose tokens it accepts (`azp`). It has no client of its own |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Shell FES (`shell-fes`), each backend (its own client), the operator caller (`shop-ops`) | in each server's own `.env`: its copy of the secret in its repository's `keycloak/.env`, which must match (decided 2026-11-11) |
-| `AUTH_COOKIE_KEY` | Shell FES | per developer; encrypts `shop_rt` and `shop_id` |
-| `IDP_ADAPTER` | every FES and backend | `keycloak` |
-| `AUTH_DEV_BYPASS`, `AUTH_DEV_USER_SUB`, `AUTH_DEV_USER_ROLES` | an MFE's FES and backend, standalone only | unset |
-| `KC_HOSTNAME`, `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` | Keycloak | `https://idp.test`, `true` |
-| `KC_HOSTNAME_ADMIN`, `KEYCLOAK_DEBUG_PORT` | Keycloak | `http://localhost:8081`, `8081`: the admin console, for debugging |
-| `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `TEST_USER_PASSWORD`, `SHOP_OPS_SECRET` | `shop-mfe-platform`'s `docker/.env` | per developer |
+| Variable                                                                                                          | Used by                                                                                  | Default                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_ENABLED`                                                                                                    | every FES and backend                                                                    | `false`: MVP-1 behaviour                                                                                                       |
+| `HEALTH_UNITS_AUTH`                                                                                               | router                                                                                   | `false`; with it, the router also needs `OIDC_ISSUER_URL` and `OIDC_INTERNAL_URL`                                              |
+| `CATALOG_BACKEND_URL`                                                                                             | Cart's backend                                                                           | unset: Cart keeps its own names and prices (MVP-1)                                                                             |
+| `OIDC_ISSUER_URL`                                                                                                 | every FES and backend, the router                                                        | `https://idp.test/realms/shop`                                                                                                 |
+| `OIDC_INTERNAL_URL`                                                                                               | every FES and backend, the router                                                        | `http://keycloak:8080/realms/shop`: where the server reaches the IdP inside Docker                                             |
+| `PUBLIC_ORIGIN`                                                                                                   | Shell FES                                                                                | `https://shop.test`: the callback, logout and `Origin` checks                                                                  |
+| `LOGIN_CLIENT_ID`                                                                                                 | an MFE's FES                                                                             | `shell-fes`: the only login client whose tokens it accepts (`azp`). It has no client of its own                                |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`                                                                            | Shell FES (`shell-fes`), each backend (its own client), the operator caller (`shop-ops`) | in each server's own `.env`: its copy of the secret in its repository's `keycloak/.env`, which must match (decided 2026-11-11) |
+| `AUTH_COOKIE_KEY`                                                                                                 | Shell FES                                                                                | per developer; encrypts `shop_rt` and `shop_id`                                                                                |
+| `IDP_ADAPTER`                                                                                                     | every FES and backend                                                                    | `keycloak`                                                                                                                     |
+| `AUTH_DEV_BYPASS`, `AUTH_DEV_USER_SUB`, `AUTH_DEV_USER_ROLES`                                                     | an MFE's FES and backend, standalone only                                                | unset                                                                                                                          |
+| `KC_HOSTNAME`, `KC_HOSTNAME_BACKCHANNEL_DYNAMIC`                                                                  | Keycloak                                                                                 | `https://idp.test`, `true`                                                                                                     |
+| `KC_HOSTNAME_ADMIN`, `KEYCLOAK_DEBUG_PORT`                                                                        | Keycloak                                                                                 | `http://localhost:8081`, `8081`: the admin console, for debugging                                                              |
+| `KEYCLOAK_ADMIN_USER`, `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_DB_PASSWORD`, `TEST_USER_PASSWORD`, `SHOP_OPS_SECRET` | `shop-mfe-platform`'s `docker/.env`                                                      | per developer                                                                                                                  |
 
 Keycloak, its database and the importer run from a separate `docker/compose.sso.yaml` overlay in
 `shop-mfe-platform`; the base stack does not change.
 
 ## Ports
 
-| Port | Server | Purpose |
-|---|---|---|
-| `443` | nginx | The shop, `https://shop.test`, and the IdP on its own host, `https://idp.test` (`IDP_HOST`), chosen by host name; one certificate covers both |
-| `8080` | Keycloak | Inside Docker: nginx and the units' servers reach it as `keycloak:8080` |
-| `8081` | Keycloak | `127.0.0.1` only: the admin console, for debugging. `/admin` is refused on `idp.test` |
-| `5432` | Postgres | Internal only: Keycloak's database |
+| Port   | Server   | Purpose                                                                                                                                       |
+| ------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `443`  | nginx    | The shop, `https://shop.test`, and the IdP on its own host, `https://idp.test` (`IDP_HOST`), chosen by host name; one certificate covers both |
+| `8080` | Keycloak | Inside Docker: nginx and the units' servers reach it as `keycloak:8080`                                                                       |
+| `8081` | Keycloak | `127.0.0.1` only: the admin console, for debugging. `/admin` is refused on `idp.test`                                                         |
+| `5432` | Postgres | Internal only: Keycloak's database                                                                                                            |
 
 `KC_HOSTNAME` keeps the issuer `https://idp.test/realms/shop` for the browser and for token checks,
 while servers reach Keycloak on the internal network.
@@ -610,20 +622,20 @@ Checked on Docker Desktop on 2026-11-11 by `shop-mfe-platform`'s `docker/sso-che
 Keycloak's own page with Playwright as `shell-fes`. Every check passes; MVP-1's e2e suite still passes with
 Keycloak running.
 
-| Item | Result |
-|---|---|
-| Issuer and networking | Discovery inside Docker reports `https://idp.test/realms/shop`; back-channel endpoints point to `keycloak:8080` |
-| Lightweight access token | `exp`, `iat`, `jti`, `iss`, `aud`, `sub`, `typ`, `azp`, `sid`, `scope`; no profile or roles. **`sub` needed a mapper.** `aud` holds the backends of units the user has roles in, plus `account` |
-| Token type | Claim `typ`: `Bearer`, `ID`, `Refresh`. The JWT header says `JWT`, not `at+jwt` |
-| `/userinfo` | **Refuses lightweight access tokens.** The FES gate asks its backend's `/me` instead (decided 2026-11-11) |
-| Admin API | **Needs the `kc-admin-api` scope** (Keycloak 26.8). With `view-users`: user by `sub`, roles through groups, sessions by `sub` |
-| Settings in several files | **A user's client roles in one file replaced every other file's.** Roles are granted through groups; re-running every file, and one file alone, changes nothing |
-| Refresh token used twice | Both succeed |
-| Two tabs | Logins started in both tabs both complete, each with its own `state` |
-| Logout, expired `id_token_hint` (5+ min old) | Accepted: no confirmation page; refresh then fails, and the `sid` is gone from the user's sessions |
-| Logout with only `client_id` | Keycloak shows its confirmation page |
-| Cookie sizes | `shop_at` 907 B, `shop_rt` 1,087 B, `shop_id` 1,597 B |
-| Admin console | Refused through nginx; on `127.0.0.1:8081` only |
+| Item                                         | Result                                                                                                                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Issuer and networking                        | Discovery inside Docker reports `https://idp.test/realms/shop`; back-channel endpoints point to `keycloak:8080`                                                                                 |
+| Lightweight access token                     | `exp`, `iat`, `jti`, `iss`, `aud`, `sub`, `typ`, `azp`, `sid`, `scope`; no profile or roles. **`sub` needed a mapper.** `aud` holds the backends of units the user has roles in, plus `account` |
+| Token type                                   | Claim `typ`: `Bearer`, `ID`, `Refresh`. The JWT header says `JWT`, not `at+jwt`                                                                                                                 |
+| `/userinfo`                                  | **Refuses lightweight access tokens.** The FES gate asks its backend's `/me` instead (decided 2026-11-11)                                                                                       |
+| Admin API                                    | **Needs the `kc-admin-api` scope** (Keycloak 26.8). With `view-users`: user by `sub`, roles through groups, sessions by `sub`                                                                   |
+| Settings in several files                    | **A user's client roles in one file replaced every other file's.** Roles are granted through groups; re-running every file, and one file alone, changes nothing                                 |
+| Refresh token used twice                     | Both succeed                                                                                                                                                                                    |
+| Two tabs                                     | Logins started in both tabs both complete, each with its own `state`                                                                                                                            |
+| Logout, expired `id_token_hint` (5+ min old) | Accepted: no confirmation page; refresh then fails, and the `sid` is gone from the user's sessions                                                                                              |
+| Logout with only `client_id`                 | Keycloak shows its confirmation page                                                                                                                                                            |
+| Cookie sizes                                 | `shop_at` 907 B, `shop_rt` 1,087 B, `shop_id` 1,597 B                                                                                                                                           |
+| Admin console                                | Refused through nginx; on `127.0.0.1:8081` only                                                                                                                                                 |
 
 Confirmed in phase 2: `shop_at` reaches pages and APIs after `/auth/callback` and `/auth/refresh`.
 
@@ -654,19 +666,19 @@ Each phase is re-planned before it starts. The next starts only when asked.
 MVP-2 is complete (2026-11-12; manually verified by 2026-11-14, see Manual verification). Every criterion, how
 it is verified, and its result on Docker Desktop:
 
-| # | Verified by | Result |
-|---|---|---|
-| 1 | MVP-1's e2e suite with login off: locally, and on Docker without the overlay | 92 passed locally; 65 passed, 5 skipped on Docker |
-| 2, 3, 6, 7, 8 | `shop-shell`'s `sso.spec.ts` (Shell, Catalog, Cart; 7 also in two tabs) | Pass |
-| 4, 15 | `sso.spec.ts`: `bob` and the "no access" message, axe in both themes | Pass |
-| 5 | `sso-check.sh` check 15 (each backend called directly) and check 11 (expired token) | Pass |
-| 9 | `idp-down.spec.ts` (stops and starts Keycloak) | Pass |
-| 10 | `sso-check.sh` check 17; `sso.spec.ts` (both users' carts from Catalog) | Pass |
-| 11 | `sso-check.sh` check 18 | Pass |
-| 12 | `standalone.spec.ts` (bypass, refuses production and Cloud Run) | Pass |
-| 13 | Contract (`server-common/src/auth/idp/contract.ts`): unit tests against a fake IdP and an unreachable Keycloak; `sso-check.sh` check 19 against Keycloak. ESLint refuses Keycloak's endpoints and claim names outside `idp/keycloak.ts` in every repository | Pass |
-| 14 | New Relic, queried through NerdGraph, confirmed in the UI | `enduser.id` on transactions of every FES and backend and on browser page views, interactions and AJAX calls; every value a `sub` (UUID); none with `@` |
-| 16, 17 | `sso.spec.ts`, several tabs | Pass |
+| #             | Verified by                                                                                                                                                                                                                                                 | Result                                                                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1             | MVP-1's e2e suite with login off: locally, and on Docker without the overlay                                                                                                                                                                                | 92 passed locally; 65 passed, 5 skipped on Docker                                                                                                       |
+| 2, 3, 6, 7, 8 | `shop-shell`'s `sso.spec.ts` (Shell, Catalog, Cart; 7 also in two tabs)                                                                                                                                                                                     | Pass                                                                                                                                                    |
+| 4, 15         | `sso.spec.ts`: `bob` and the "no access" message, axe in both themes                                                                                                                                                                                        | Pass                                                                                                                                                    |
+| 5             | `sso-check.sh` check 15 (each backend called directly) and check 11 (expired token)                                                                                                                                                                         | Pass                                                                                                                                                    |
+| 9             | `idp-down.spec.ts` (stops and starts Keycloak)                                                                                                                                                                                                              | Pass                                                                                                                                                    |
+| 10            | `sso-check.sh` check 17; `sso.spec.ts` (both users' carts from Catalog)                                                                                                                                                                                     | Pass                                                                                                                                                    |
+| 11            | `sso-check.sh` check 18                                                                                                                                                                                                                                     | Pass                                                                                                                                                    |
+| 12            | `standalone.spec.ts` (bypass, refuses production and Cloud Run)                                                                                                                                                                                             | Pass                                                                                                                                                    |
+| 13            | Contract (`server-common/src/auth/idp/contract.ts`): unit tests against a fake IdP and an unreachable Keycloak; `sso-check.sh` check 19 against Keycloak. ESLint refuses Keycloak's endpoints and claim names outside `idp/keycloak.ts` in every repository | Pass                                                                                                                                                    |
+| 14            | New Relic, queried through NerdGraph, confirmed in the UI                                                                                                                                                                                                   | `enduser.id` on transactions of every FES and backend and on browser page views, interactions and AJAX calls; every value a `sub` (UUID); none with `@` |
+| 16, 17        | `sso.spec.ts`, several tabs                                                                                                                                                                                                                                 | Pass                                                                                                                                                    |
 
 Also checked by `sso-check.sh`: Keycloak's settings re-applied without loss (8), the admin console only on
 `127.0.0.1` (14), and network isolation (16).
@@ -677,17 +689,17 @@ After the phases, the user verified MVP-2 end to end by hand on Docker Desktop (
 login, logout and several tabs; Catalog and Cart; the operator token; New Relic; login off (MVP-1); and the
 IdP down. Every part passed. The findings, and what was decided for each:
 
-| # | Finding | Decision |
-|---|---|---|
-| F1 | `GET /auth/logout` and unknown `/auth/*` addresses showed the Shell's "Page not found" | Fixed (shop-shell#19): `405` with `Allow: POST`, or `404` |
-| F2 | Every unit's `/me` returns `email` and `email_verified`, while this design asks only for what the UI needs | Not fixed (user, 2026-11-14) |
-| F3 | Missing files (e.g. `/favicon.ico`) went through the page gate: with an expired login, a hidden login round-trip | Fixed (shop-shell#19): files with an extension are a plain `404`, outside the gate; the Shell has a favicon |
-| F4 | Cookies are per host, not port: on `shop.test:8443` the IdP received the shop's cookies and stored its own under `shop.test` | Fixed (shop-mfe-platform#10 and the units): the IdP on its own host, `idp.test` (see Ports) |
-| F5 | Keycloak 24+ continues a pending login in other tabs by itself | Documented (see Several tabs) |
-| F6 | The page `503` did not recover by itself | Fixed (shop-shell#19): a **Try again** link, no automatic reload |
-| F7 | A call refused for an expired login gets two `401`s before the refresh (the retry inside the lock) | Not fixed (user, 2026-11-14): by design |
-| F8 | `up -d --wait` could fail with `keycloak-grants exited (0)`: a one-shot importer nothing waited for | Fixed (shop-mfe-platform#9): nginx waits for it to complete |
-| F9 | With the IdP down, a page load with an expired login reached the IdP's address: a bare `502` from nginx | Fixed (shop-shell#20 and the units): `/auth/resume` and the IdP check in `/auth/login` (see Page load with an expired login) |
+| #   | Finding                                                                                                                      | Decision                                                                                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| F1  | `GET /auth/logout` and unknown `/auth/*` addresses showed the Shell's "Page not found"                                       | Fixed (shop-shell#19): `405` with `Allow: POST`, or `404`                                                                    |
+| F2  | Every unit's `/me` returns `email` and `email_verified`, while this design asks only for what the UI needs                   | Not fixed (user, 2026-11-14)                                                                                                 |
+| F3  | Missing files (e.g. `/favicon.ico`) went through the page gate: with an expired login, a hidden login round-trip             | Fixed (shop-shell#19): files with an extension are a plain `404`, outside the gate; the Shell has a favicon                  |
+| F4  | Cookies are per host, not port: on `shop.test:8443` the IdP received the shop's cookies and stored its own under `shop.test` | Fixed (shop-mfe-platform#10 and the units): the IdP on its own host, `idp.test` (see Ports)                                  |
+| F5  | Keycloak 24+ continues a pending login in other tabs by itself                                                               | Documented (see Several tabs)                                                                                                |
+| F6  | The page `503` did not recover by itself                                                                                     | Fixed (shop-shell#19): a **Try again** link, no automatic reload                                                             |
+| F7  | A call refused for an expired login gets two `401`s before the refresh (the retry inside the lock)                           | Not fixed (user, 2026-11-14): by design                                                                                      |
+| F8  | `up -d --wait` could fail with `keycloak-grants exited (0)`: a one-shot importer nothing waited for                          | Fixed (shop-mfe-platform#9): nginx waits for it to complete                                                                  |
+| F9  | With the IdP down, a page load with an expired login reached the IdP's address: a bare `502` from nginx                      | Fixed (shop-shell#20 and the units): `/auth/resume` and the IdP check in `/auth/login` (see Page load with an expired login) |
 
 Every check above passed again after the fixes: MVP-1's suite (92 locally; 65 passed, 5 skipped on Docker),
 `sso.spec.ts` (26), `idp-down.spec.ts` and `sso-check.sh` (17 passed, 0 failed).
@@ -697,10 +709,10 @@ Every check above passed again after the fixes: MVP-1's suite (92 locally; 65 pa
 Each repository owns its settings, in `keycloak-config-cli` YAML (Keycloak's own realm format). Secrets are
 never committed: `$(env:…)` is filled at import from gitignored `.env` files.
 
-| File | Holds |
-|---|---|
-| [`shop-mfe-platform/keycloak/realm.yaml`](https://github.com/arun9483/shop-mfe-platform/blob/main/keycloak/realm.yaml) | Realm, lifetimes, test users `alice` and `bob`, `shop-ops` |
-| [`shop-shell/keycloak/shop-shell.yaml`](https://github.com/arun9483/shop-shell/blob/main/keycloak/shop-shell.yaml) | `shell-fes` with its `sub` and audience mappers, `shell-backend`, `/shell/user` |
+| File                                                                                                                                                                                                                 | Holds                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`shop-mfe-platform/keycloak/realm.yaml`](https://github.com/arun9483/shop-mfe-platform/blob/main/keycloak/realm.yaml)                                                                                               | Realm, lifetimes, test users `alice` and `bob`, `shop-ops`                                    |
+| [`shop-shell/keycloak/shop-shell.yaml`](https://github.com/arun9483/shop-shell/blob/main/keycloak/shop-shell.yaml)                                                                                                   | `shell-fes` with its `sub` and audience mappers, `shell-backend`, `/shell/user`               |
 | [`shop-catalog/keycloak/shop-catalog.yaml`](https://github.com/arun9483/shop-catalog/blob/main/keycloak/shop-catalog.yaml), [`grants.yaml`](https://github.com/arun9483/shop-catalog/blob/main/keycloak/grants.yaml) | `catalog-backend`, Catalog's roles and groups; Cart's backend in `/catalog/api-read-products` |
-| [`shop-cart/keycloak/shop-cart.yaml`](https://github.com/arun9483/shop-cart/blob/main/keycloak/shop-cart.yaml) | `cart-backend`, `/cart/user` |
-| [`shop-router/keycloak/shop-router.yaml`](https://github.com/arun9483/shop-router/blob/main/keycloak/shop-router.yaml), [`grants.yaml`](https://github.com/arun9483/shop-router/blob/main/keycloak/grants.yaml) | `shop-router`, the `ops` role and group; `shop-ops` in `/shop-router/ops` |
+| [`shop-cart/keycloak/shop-cart.yaml`](https://github.com/arun9483/shop-cart/blob/main/keycloak/shop-cart.yaml)                                                                                                       | `cart-backend`, `/cart/user`                                                                  |
+| [`shop-router/keycloak/shop-router.yaml`](https://github.com/arun9483/shop-router/blob/main/keycloak/shop-router.yaml), [`grants.yaml`](https://github.com/arun9483/shop-router/blob/main/keycloak/grants.yaml)      | `shop-router`, the `ops` role and group; `shop-ops` in `/shop-router/ops`                     |
